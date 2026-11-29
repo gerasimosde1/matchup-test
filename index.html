@@ -988,7 +988,7 @@ nav.tabs a.on svg{animation:tabpop .4s var(--ease)}
     <select id="setWidth"><option value="0.5">Επίπεδο παρέας ± 0.5 (πολύ ισόπαλα)</option><option value="0.75">Επίπεδο παρέας ± 0.75 (προτείνεται)</option><option value="1">Επίπεδο παρέας ± 1.0 (γεμίζει πιο γρήγορα)</option></select>
     <p class="small mut" style="margin-top:12px">Αποτελέσματα: τα βάζουν οι παίκτες μετά τον αγώνα και τα επιβεβαιώνει η άλλη ομάδα. Αν ένα σκορ είναι λάθος, το διαγράφεις από τα Αποτελέσματα και μπαίνει ξανά.</p>
     <p class="small mut">Αγώνας που δεν έχει γεμίσει 24 ώρες πριν εμφανίζεται στις Εκκρεμότητες, για να τον ακυρώσεις και να ελευθερωθεί το γήπεδο.</p>
-    <p class="small mut">Ομαλές αλλαγές: ένας αγώνας αλλάζει το επίπεδο το πολύ ±0.30 σε νέους παίκτες, ±0.20 σε μέτρια σίγουρους, ±0.12 σε σίγουρους. Οι νικητές ανεβαίνουν πάντα τουλάχιστον +0.01.</p>
+    <p class="small mut">Ομαλές αλλαγές: ένας αγώνας αλλάζει το επίπεδο το πολύ ±0.15 σε νέους παίκτες, ±0.10 σε μέτρια σίγουρους, ±0.06 σε σίγουρους. Μέσα σε 12 μήνες κανείς δεν ανεβαίνει πάνω από +1.5 στην E, +1.0 στις D και C, +0.5 στις B και A, ούτε πέφτει πάνω από −1.0. Οι πρώτοι 10 αγώνες δεν μετράνε στο όριο, γιατί τότε βρίσκεται το σωστό επίπεδο. Ο νικητής παίρνει τουλάχιστον +0.01, εκτός αν ήταν ξεκάθαρο φαβορί.</p>
    </div>
   </div>
  </div>
@@ -1511,17 +1511,31 @@ function readMatch(){
  if(Math.max(wa,wb)<2)return{err:wa===wb?"Ισόπαλα σετ: βάλε το σετ 3":"Ο αγώνας κερδίζεται με 2 σετ. Βάλε και το σετ 2"};
  return{a:ids.slice(0,2),b:ids.slice(2),sets,winA:wa>wb};
 }
-const capOf=p=>p.rel<30?0.3:p.rel<60?0.2:0.12;
+const capOf=p=>p.rel<30?0.15:p.rel<60?0.1:0.06;
+/* yearly limit: from the level 12 months ago (but never before the first 10 matches, which find the right level, or before the coach's last correction)
+   a player rises at most YUP of his category and falls at most YDOWN */
+const YUP={E:1.5,D:1,C:1,B:0.5,A:0.5},YDOWN=1,FREE=10,FAV=0.65;
+function yearRoom(p){
+ const h=p.hist||[];if(h.length<=FREE+1)return null;
+ const from=plus(-365);let i=FREE;h.forEach((x,k)=>{if(k>i&&(x.d<from||x.c))i=k});
+ const base=h[i].l;return{base,up:Math.max(0,r2(base+YUP[band(p.level)]-p.level)),down:Math.max(0,r2(p.level-(base-YDOWN))),max:YUP[band(p.level)]};
+}
 function changes(m){
  const ch={},av=ids=>ids.reduce((s,i)=>s+P(i).level,0)/2;
  const A=av(m.a),B=av(m.b),E=1/(1+10**((B-A)/2));
  const ga=m.sets.reduce((s,x)=>s+x[0],0),gt=m.sets.reduce((s,x)=>s+x[0]+x[1],0);
  const winA=m.sets.filter(s=>s[0]>s[1]).length>m.sets.length/2;
- const Sa=0.5*(winA?1:0)+0.5*ga/gt,K=p=>0.05+0.25*(1-p.rel/100);
- const smooth=(p,d,won)=>{const c=capOf(p);d=cl(d,-c,c);if(won&&d<0.01)d=0.01;if(!won&&d>-0.01)d=-0.01;return d};
+ const Sa=0.5*(winA?1:0)+0.5*ga/gt,K=p=>0.03+0.12*(1-p.rel/100);
+ /* a clear favourite who wins (and the side that loses to him) gets no minimum step */
+ const clear=(winA?E:1-E)>FAV,lim=[];
+ const smooth=(p,d,won)=>{const c=capOf(p);d=cl(d,-c,c);
+  if(!clear){if(won&&d<0.01)d=0.01;if(!won&&d>-0.01)d=-0.01}
+  if(won&&d<0)d=0;if(!won&&d>0)d=0;
+  const y=yearRoom(p);if(y){const v=cl(d,-y.down,y.up);if(v!==d){d=v;lim.push(p.id)}}
+  return d};
  m.a.forEach(i=>ch[i]=smooth(P(i),K(P(i))*(Sa-E),winA));
  m.b.forEach(i=>ch[i]=smooth(P(i),-K(P(i))*(Sa-E),!winA));
- return{ch,E,A,B,winA};
+ return{ch,E,A,B,winA,lim};
 }
 function preview(){
  $("mErr").textContent="";
@@ -1538,13 +1552,13 @@ function balance(){
  const av=t=>(P(t[0]).level+P(t[1]).level)/2;$("balMsg").textContent=`Μέσοι όροι ${av(b[0]).toFixed(2)} vs ${av(b[1]).toFixed(2)}`;preview();
 }
 function applyResult(m,gid,how){
- const {ch}=changes(m),before={};
+ const {ch,lim}=changes(m),before={};
  Object.entries(ch).forEach(([i,d])=>{const p=P(i);before[i]=p.level;p.level=r2(cl(p.level+d,1,10));p.rel=Math.min(100,p.rel+STEP);p.hist.push({d:today(),l:p.level})});
  const g=gid&&G(gid);
  S.matches.unshift({id:"m"+Date.now(),date:g?g.date:today(),a:m.a,b:m.b,sets:m.sets,ch,game:g?g.id:null,how});
  if(g)g.status="played";
  [...m.a,...m.b].forEach(i=>note(i,`Το αποτέλεσμα επιβεβαιώθηκε: ${score(m.sets)}. Το επίπεδό σου ${ch[i]>=0?"ανέβηκε":"έπεσε"} ${Math.abs(ch[i]).toFixed(2)} → ${P(i).level.toFixed(2)}.`));
- return{ch,before,ids:[...m.a,...m.b],a:m.a,b:m.b,sets:m.sets,game:g?g.id:null};
+ return{ch,before,lim,ids:[...m.a,...m.b],a:m.a,b:m.b,sets:m.sets,game:g?g.id:null};
 }
 function shareText(r){const g=r.game&&G(r.game),t=ids=>ids.map(i=>P(i).name).join(" & ");return `${g?`${g.court} · ${dObj(g.date).toLocaleDateString("el-GR",{weekday:"long",day:"numeric",month:"short"})} ${span(g)}\n`:""}${t(r.a)} – ${t(r.b)}\n${score(r.sets)}`}
 async function shareRes(r){
@@ -1575,10 +1589,10 @@ function saveMatch(){
 /* ---------- level-up moment ---------- */
 function levelUp(res,focus){
  const box=$("lvbox"),ov=$("lvup");
- const list=`<div class="lvlist">${res.ids.map(i=>{const d=res.ch[i];return `<div><span>${esc(nmS(P(i)))}</span><b>${res.before[i].toFixed(2)} → ${P(i).level.toFixed(2)} <span class="${d>=0?"up":"down"}">${d>=0?"+":"−"}${Math.abs(d).toFixed(2)}</span></b></div>`}).join("")}</div>`;
+ const list=`<div class="lvlist">${res.ids.map(i=>{const d=res.ch[i];return `<div><span>${esc(nmS(P(i)))}</span><b>${res.before[i].toFixed(2)} → ${P(i).level.toFixed(2)} <span class="${d>=0?"up":"down"}">${d>=0?"+":"−"}${Math.abs(d).toFixed(2)}</span></b></div>`}).join("")}</div>${(res.lim||[]).length?`<p class="small mut" style="margin:8px 0 0">${res.lim.map(i=>esc(nmS(P(i)))).join(", ")}: έφτασε το όριο των 12 μηνών, γι' αυτό η αλλαγή είναι μικρότερη.</p>`:""}`;
  if(focus){
   const p=P(focus),d=res.ch[focus],from=res.before[focus],to=p.level;
-  box.innerHTML=`<div class="grab"></div><div class="eyebrow">Αποτέλεσμα επιβεβαιώθηκε</div><h2 id="lvTitle" style="margin:4px 0 14px">Νέο επίπεδο</h2><div class="lvhead"><div id="lvRing"></div><div><div class="lvnum" id="lvNum">${from.toFixed(2)}</div><span class="lvdelta ${d>=0?"up":"down"}">${d>=0?"+":"−"}${Math.abs(d).toFixed(2)}</span><p class="small mut" style="margin-top:8px">${lvName(to)} · σιγουριά ${p.rel}%</p></div></div>${list}<p class="small mut" id="lvShareTxt" hidden style="white-space:pre-line;user-select:all;-webkit-user-select:all;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0 0"></p><div class="row" style="margin-top:12px;flex-wrap:nowrap">${mode==="player"?`<button type="button" id="lvShare" style="flex:1">Κοινοποίηση</button>`:""}<button class="go" type="button" id="lvClose" style="flex:1">Κλείσιμο</button></div>`;
+  box.innerHTML=`<div class="grab"></div><div class="eyebrow">Αποτέλεσμα επιβεβαιώθηκε</div><h2 id="lvTitle" style="margin:4px 0 14px">Νέο επίπεδο</h2><div class="lvhead"><div id="lvRing"></div><div><div class="lvnum" id="lvNum">${from.toFixed(2)}</div><span class="lvdelta ${d>=0?"up":"down"}">${d>=0?"+":"−"}${Math.abs(d).toFixed(2)}</span>${(res.lim||[]).includes(focus)?`<p class="small" style="margin:6px 0 0;color:var(--warn)">${d>=0?`Έφτασες το όριο ανόδου των 12 μηνών (+${YUP[band(from)].toFixed(1)} στην κατηγορία ${band(from)}).`:"Έφτασες το όριο πτώσης των 12 μηνών (−1.0)."}</p>`:""}<p class="small mut" style="margin-top:8px">${lvName(to)} · σιγουριά ${p.rel}%</p></div></div>${list}<p class="small mut" id="lvShareTxt" hidden style="white-space:pre-line;user-select:all;-webkit-user-select:all;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0 0"></p><div class="row" style="margin-top:12px;flex-wrap:nowrap">${mode==="player"?`<button type="button" id="lvShare" style="flex:1">Κοινοποίηση</button>`:""}<button class="go" type="button" id="lvClose" style="flex:1">Κλείσιμο</button></div>`;
   if(mode==="player")$("lvShare").onclick=()=>shareRes(res);
   const host=$("lvRing"),num=$("lvNum"),R=52,C=2*Math.PI*R;
   const draw=v=>{host.innerHTML=`<svg class="ring" viewBox="0 0 132 132" aria-hidden="true"><circle cx="66" cy="66" r="${R}" fill="none" stroke="#20304c" stroke-width="9"/><circle cx="66" cy="66" r="${R}" fill="none" stroke="${col(v)}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-v/10)}" transform="rotate(-90 66 66)"/></svg>`;num.textContent=v.toFixed(2)};
@@ -1689,7 +1703,7 @@ function profile(box=$("profile"),id=sel){
  /* manager: name, ring and details on top; player version: the player card carries them */
  const head=`<div class="row between"><h2 style="margin:0">${esc(nm(p))}</h2>${relTag(p)}</div><div class="row" style="gap:16px;margin-top:6px">${ring(p.level)}<div><div style="font:800 28px var(--disp);color:${col(p.level)}">${lvName(p.level)}</div><p class="small mut">${catTxt(p.level)}</p><p class="small">${sideLine(p.side)}${p.times.length?`<br>${p.times.map(esc).join(", ")}`:""}${p.phone?`<br><a href="tel:${p.phone.replace(/[^0-9+]/g,"")}" style="color:var(--acc);font-weight:700">${esc(p.phone)}</a>`:""}</p></div></div>`;
  const body=`${pm?`<div class="mini"><div><b data-count="${ms.length}">0</b>αγώνες</div><div><b data-count="${w}">0</b>νίκες</div><div><b data-count="${ms.length-w}">0</b>ήττες</div><div><b>${ms.length?Math.round(w/ms.length*100):0}%</b>νίκες</div></div>${p.times.length?`<p class="small mut" style="margin:8px 2px 0">Παίζει: ${p.times.map(esc).join(", ")}</p>`:""}`:""}
- <div class="relbox"><div class="row between"><b>Σιγουριά επιπέδου: ${p.rel}%</b>${p.rel>=100?'<span class="pill done">Πλήρης</span>':`<span class="pill acc">${pl(need,"αγώνας","αγώνες")} για 100%</span>`}</div><div class="pips" aria-hidden="true">${pips}</div><p class="small mut" style="margin:0">${self?`Κάθε επιβεβαιωμένος αγώνας δίνει <b style="color:var(--ink)">+${STEP}%</b>. ${p.rel>=100?"Η εφαρμογή ξέρει πια σίγουρα το επίπεδό σου, οπότε κάθε αγώνας το αλλάζει λίγο.":`Παίξε ${pl(need,"αγώνα ακόμα","αγώνες ακόμα")} για 100%. Όσο ανεβαίνει η σιγουριά, τόσο πιο ομαλές οι αλλαγές.`}`:pm?`Κάθε επιβεβαιωμένος αγώνας δίνει +${STEP}%. ${p.rel>=100?"Το επίπεδο είναι πια σίγουρο.":`${pl(need,"αγώνας","αγώνες")} ακόμα για 100%.`}`:`Ένας αγώνας αλλάζει το επίπεδο το πολύ <b style="color:var(--ink)">±${capOf(p).toFixed(2)}</b>.`}</p>${pm?"":`<button type="button" class="sm" data-act="lvedit" data-p="${p.id}" style="margin-top:12px">Διόρθωση επιπέδου</button>`}</div>
+ <div class="relbox"><div class="row between"><b>Σιγουριά επιπέδου: ${p.rel}%</b>${p.rel>=100?'<span class="pill done">Πλήρης</span>':`<span class="pill acc">${pl(need,"αγώνας","αγώνες")} για 100%</span>`}</div><div class="pips" aria-hidden="true">${pips}</div><p class="small mut" style="margin:0">${self?`Κάθε επιβεβαιωμένος αγώνας δίνει <b style="color:var(--ink)">+${STEP}%</b>. ${p.rel>=100?"Η εφαρμογή ξέρει πια σίγουρα το επίπεδό σου, οπότε κάθε αγώνας το αλλάζει λίγο.":`Παίξε ${pl(need,"αγώνα ακόμα","αγώνες ακόμα")} για 100%. Όσο ανεβαίνει η σιγουριά, τόσο πιο ομαλές οι αλλαγές.`}`:pm?`Κάθε επιβεβαιωμένος αγώνας δίνει +${STEP}%. ${p.rel>=100?"Το επίπεδο είναι πια σίγουρο.":`${pl(need,"αγώνας","αγώνες")} ακόμα για 100%.`}`:`Ένας αγώνας αλλάζει το επίπεδο το πολύ <b style="color:var(--ink)">±${capOf(p).toFixed(2)}</b>.${(y=>y?` Μέσα σε 12 μήνες ανεβαίνει έως +${y.max.toFixed(1)}: μένουν <b style="color:var(--ink)">+${y.up.toFixed(2)}</b>.`:" Είναι ακόμα στους πρώτους 10 αγώνες, που βρίσκουν το σωστό επίπεδο.")(yearRoom(p))}`}</p>${pm?"":`<button type="button" class="sm" data-act="lvedit" data-p="${p.id}" style="margin-top:12px">Διόρθωση επιπέδου</button>`}</div>
  ${pm?`<p class="small mut" style="margin-top:14px">Επίπεδο στον χρόνο</p><svg class="spark" role="img" aria-label="Ιστορικό επιπέδου"></svg>${duo(p.id)}`:""}
  ${up.length?`<h3 style="margin-top:10px">Επόμενα παιχνίδια</h3>${up.map(g=>`<p class="small">${dayLong(g.date)} ${span(g)} · ${g.court} · ${left(g)?pl(left(g),"θέση ελεύθερη","θέσεις ελεύθερες"):"γεμάτο"}</p>`).join("")}`:""}
  <h3 style="margin-top:10px">${pm?"Αποτελέσματα":"Τελευταία αποτελέσματα"}</h3>${byDate(ms).slice(0,pm?5:3).map(m=>mRow(m,false,p.id)).join("")||`<p class="mut small">Κανένα αποτέλεσμα ακόμα.${pm?" Οι πρώτοι αγώνες αλλάζουν πολύ το επίπεδο ενός νέου παίκτη.":""}</p>`}`;
@@ -1741,7 +1755,7 @@ function info(){
   ["Γήπεδα",`Η εφαρμογή χρησιμοποιεί ${COURTS.length===1?"1 γήπεδο":COURTS.length+" γήπεδα"} (${COURTS.join(", ")})${lastEnd()?` και κάθε αγώνας τελειώνει μέχρι τις ${lastEnd()}`:""}. Όταν ένας αγώνας γεμίσει, μπαίνει στα Γήπεδα για κράτηση: τον κλείνεις στο Court House από τον λογαριασμό σου και πατάς Κλείστηκε. Αν δεν γεμίσει 24 ώρες πριν, τον ακυρώνεις και το γήπεδο ελευθερώνεται.`],
   ["Αποτελέσματα","Ένας παίκτης βάζει το σκορ και η άλλη ομάδα το επιβεβαιώνει. Εσύ μπορείς να επιβεβαιώσεις ή να διαγράψεις ένα αποτέλεσμα σε αναμονή, ή να βάλεις αποτέλεσμα απευθείας."],
   ["Αλλαγή επιπέδου","Η εφαρμογή συγκρίνει τον μέσο όρο των δύο ομάδων. Μετράει 50% η νίκη και 50% τα games. Ένα απρόσμενο αποτέλεσμα αλλάζει τα επίπεδα περισσότερο από ένα αναμενόμενο."],
-  ["Ομαλές αλλαγές","Ένας αγώνας αλλάζει το επίπεδο το πολύ ±0.30 (σιγουριά κάτω από 30%), ±0.20 (κάτω από 60%) ή ±0.12 (60% και πάνω). Οι νικητές ανεβαίνουν τουλάχιστον +0.01."],
+  ["Ομαλές αλλαγές","Ένας αγώνας αλλάζει το επίπεδο το πολύ ±0.15 (σιγουριά κάτω από 30%), ±0.10 (κάτω από 60%) ή ±0.06 (60% και πάνω). Μέσα σε 12 μήνες: έως +1.5 στην E, +1.0 στις D και C, +0.5 στις B και A, και έως −1.0. Οι πρώτοι 10 αγώνες και η διόρθωση του προπονητή ξεκινούν ξανά το μέτρημα. Ο νικητής παίρνει τουλάχιστον +0.01, εκτός αν ήταν ξεκάθαρο φαβορί (πάνω από 65% πιθανότητα)."],
   ["Σιγουριά επιπέδου",`Κάθε επιβεβαιωμένος αγώνας ανεβάζει τη σιγουριά +${STEP}%, έως 100%. Όσο ανεβαίνει, τόσο μικρότερες οι αλλαγές.`],
   ["Έκδοση παίκτη","Ο παίκτης βλέπει τους αγώνες για το επίπεδό του, το προφίλ και τα στατιστικά του, την κατάταξη συλλόγου και τις ενημερώσεις. Δεν φτιάχνει αγώνες και δεν εγκρίνει τίποτα."]
  ];
@@ -2312,7 +2326,7 @@ function levelEdit(id){
 }
 function setLevel(id,nl,why){
  if(LIVE)return rpcGo("set_level",{p_player:id,p_level:nl,p_why:why});
- const p=P(id);p.level=nl;p.rel=Math.max(p.rel,60);p.hist.push({d:today(),l:nl});
+ const p=P(id);p.level=nl;p.rel=Math.max(p.rel,60);p.hist.push({d:today(),l:nl,c:true});
  note(p.id,`Ο προπονητής όρισε το επίπεδό σου σε ${nl.toFixed(1)}.${why?` ${why}`:""}`);
  save();toast(`${p.name}: επίπεδο ${nl.toFixed(1)}`);render(cur());
 }
@@ -2417,7 +2431,7 @@ const loadScript=src=>new Promise((ok,no)=>{const x=document.createElement("scri
 const errText=e=>{const m=(e&&e.message)||"";return /fetch|network|load failed/i.test(m)?"Δεν υπάρχει σύνδεση. Δοκίμασε ξανά.":/Invalid login credentials/i.test(m)?"Λάθος email ή κωδικός":/already registered/i.test(m)?"Υπάρχει ήδη λογαριασμός με αυτό το email":/Password should be at least/i.test(m)?"Ο κωδικός θέλει τουλάχιστον 6 χαρακτήρες":/valid email|invalid format|unable to validate email/i.test(m)?"Γράψε σωστό email":/rate limit|too many/i.test(m)?"Πολλές προσπάθειες. Δοκίμασε σε λίγα λεπτά.":/not confirmed/i.test(m)?"Επιβεβαίωσε πρώτα το email σου":m||"Κάτι πήγε στραβά. Δοκίμασε ξανά."};
 const busy=on=>document.body.classList.toggle("busy",on);
 const num=o=>Object.fromEntries(Object.entries(o||{}).map(([k,v])=>[k,+v]));
-const liveRes=r=>({ch:num(r.ch),before:num(r.before),ids:r.ids,a:r.a,b:r.b,sets:r.sets,game:r.game});
+const liveRes=r=>({ch:num(r.ch),before:num(r.before),lim:r.lim||[],ids:r.ids,a:r.a,b:r.b,sets:r.sets,game:r.game});
 async function reload(){
  const q=(t,f)=>f?f(sb.from(t).select("*")):sb.from(t).select("*");
  const R=await Promise.all([q("players"),q("level_history",x=>x.order("id")),q("games"),q("game_players",x=>x.order("joined_at")),q("requests"),q("results",x=>x.order("created_at",{ascending:false})),q("notes",x=>x.order("id",{ascending:false}).limit(60)),q("settings")]);
@@ -2425,7 +2439,7 @@ async function reload(){
  const [pl,h,gm,gp,rq,rs,nt,st]=R.map(x=>x.data);
  /* contact phones are private: the manager sees all, a player only their own; an older database without the table just shows none */
  const pc=await sb.from("player_contacts").select("player,phone"),ph={};(pc.data||[]).forEach(x=>{ph[x.player]=x.phone});
- S={players:pl.map(p=>({id:p.id,name:p.name,level:+p.level,rel:p.rel,side:p.side,times:p.times||[],phone:ph[p.id]||"",hist:h.filter(x=>x.player===p.id).map(x=>({d:x.d,l:+x.l}))})),
+ S={players:pl.map(p=>({id:p.id,name:p.name,level:+p.level,rel:p.rel,side:p.side,times:p.times||[],phone:ph[p.id]||"",hist:h.filter(x=>x.player===p.id).map(x=>({d:x.d,l:+x.l,c:!!x.coach}))})),
   games:gm.map(g=>({id:g.id,date:g.date,time:g.time,court:g.court,min:+g.min,max:+g.max,name:"",by:g.by_player||"club",status:g.status,booked:g.booked,copied:g.copied,players:gp.filter(x=>x.game===g.id).map(x=>x.player)})),
   requests:rq.map(r=>({id:r.id,game:r.game,player:r.player})),
   pending:rs.filter(r=>r.status==="wait").map(r=>({id:r.id,game:r.game,a:r.a,b:r.b,sets:r.sets,by:r.by_player,status:"wait",date:r.date})),
