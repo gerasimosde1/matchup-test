@@ -2559,35 +2559,62 @@ function stRes(prev){
   setOB({ans:c.ans,self:c.self,level:l,name,phone,side:$("sside").value,times:[],at:Date.now()});authView("up")};
  return c;
 }
-/* the pilot's result card: a 1080×1350 image to send with the message */
+/* the pilot's result card: the image the player sends to the coach (its height grows with the comments) */
 async function stCard(r){
- try{await document.fonts.ready;await Promise.all(["700 60px 'Noto Serif'","800 30px Manrope","700 30px Manrope","500 30px Manrope","700 90px 'EB Garamond'"].map(f=>document.fonts.load(f)))}catch(e){}
- const W=1080,H=1350,cv=document.createElement("canvas");cv.width=W;cv.height=H;const x=cv.getContext("2d"),lc=col(r.l),C=W/2;
- x.fillStyle="#0e192b";x.fillRect(0,0,W,H);
- const g=x.createRadialGradient(C,560,40,C,560,620);g.addColorStop(0,lc+"33");g.addColorStop(1,"#0e192b00");x.fillStyle=g;x.fillRect(0,0,W,H);
- x.strokeStyle="rgba(255,255,255,.06)";x.lineWidth=2;x.strokeRect(120,60,W-240,H-120);
+ try{await document.fonts.ready;await Promise.all(["700 60px 'Noto Serif'","800 30px Manrope","700 30px Manrope","600 30px Manrope","500 30px Manrope","700 90px 'EB Garamond'"].map(f=>document.fonts.load(f)))}catch(e){}
+ const W=1080,P=96,lc=col(r.l),C=W/2,ACC="#d7f065",INK="#f4f6fa",MUT="#97a3b6";
+ const mx=document.createElement("canvas").getContext("2d");
+ const wrap=(t,f,w)=>{mx.font=f;const out=[];let ln="";for(const wd of t.split(/\s+/)){const s=ln?ln+" "+wd:wd;if(mx.measureText(s).width>w&&ln){out.push(ln);ln=wd}else ln=s}if(ln)out.push(ln);return out};
+ const NF="500 31px Manrope,sans-serif",notes=r.note?wrap(r.note,NF,W-2*P-120):[];
+ const boxH=176+(notes.length?34+notes.length*46:0),H=1236+boxH;
+ const cv=document.createElement("canvas");cv.width=W;cv.height=H;const x=cv.getContext("2d");
+ const rr=(X,Y,w,h,rad)=>{x.beginPath();x.roundRect(X,Y,w,h,rad)};
+ /* ground: deep navy, a soft light in the level colour behind the ring, a fine frame */
+ let g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,"#13233e");g.addColorStop(1,"#0a1322");x.fillStyle=g;x.fillRect(0,0,W,H);
+ g=x.createRadialGradient(C,560,30,C,560,560);g.addColorStop(0,lc+"40");g.addColorStop(.55,lc+"10");g.addColorStop(1,lc+"00");x.fillStyle=g;x.fillRect(0,0,W,H);
+ x.strokeStyle="rgba(255,255,255,.08)";x.lineWidth=2;rr(36,36,W-72,H-72,44);x.stroke();
  x.textAlign="center";x.textBaseline="alphabetic";
- x.save();x.translate(C-36,70);x.scale(.24,.24);x.strokeStyle="#d7f065";x.lineWidth=14;x.lineJoin="miter";x.stroke(new Path2D("M10 188 22 34 90 112 150 10 210 112 278 34 290 188Z"));x.restore();
- x.fillStyle="#fff";x.font="700 64px 'EB Garamond',Georgia,serif";x.fillText("DUKE",C,176);
- x.font="800 15px Manrope,sans-serif";x.letterSpacing="8px";x.fillStyle="#cfd6e2";x.fillText("PADEL",C+4,206);
- x.fillStyle="#d7f065";x.font="800 17px Manrope,sans-serif";x.letterSpacing="7px";x.fillText("MATCHUP · LEVEL TEST",C+3,250);x.letterSpacing="0px";
- x.fillStyle="#f4f6fa";x.font="700 54px 'Noto Serif',Georgia,serif";
- let nm=r.name;while(x.measureText(nm).width>W-200&&nm.length>4)nm=nm.slice(0,-2)+"…";x.fillText(nm,C,340);
- const cy=555,R=150;x.lineCap="round";x.lineWidth=22;x.strokeStyle="#20304c";x.beginPath();x.arc(C,cy,R,0,Math.PI*2);x.stroke();
- x.strokeStyle=lc;x.beginPath();x.arc(C,cy,R,-Math.PI/2,-Math.PI/2+Math.PI*2*r.l/10);x.stroke();
- x.fillStyle="#fff";x.font="700 118px 'Noto Serif',Georgia,serif";x.fillText(r.l.toFixed(1),C,cy+38);
- x.fillStyle="#8d98ab";x.font="700 26px Manrope,sans-serif";x.fillText("/ 10",C,cy+82);
- x.fillStyle=lc;x.font="700 50px 'Noto Serif',Georgia,serif";x.fillText(r.lv,C,800);
- x.fillStyle="#f4f6fa";x.font="800 34px Manrope,sans-serif";x.fillText(`Κατηγορία ${r.b} · ${r.bd[1]}–${r.bd[2]}`,C,862);
- x.fillStyle="#a3acbb";x.font="500 30px Manrope,sans-serif";x.fillText(`Πιθανό εύρος ${r.lo.toFixed(1)}–${r.hi.toFixed(1)} · ${r.side}`,C,912);
- /* the player's opinion in a box, so it travels even if the app drops the text */
- const bx=120,bw=W-240,lines=[];if(r.note){x.font="500 28px Manrope,sans-serif";let ln="";for(const w of r.note.split(/\s+/)){const t=ln?ln+" "+w:w;if(x.measureText(t).width>bw-80&&ln){lines.push(ln);ln=w}else ln=t}if(ln)lines.push(ln)}
- const sh=lines.slice(0,4);if(lines.length>4)sh[3]=sh[3].replace(/.{0,2}$/,"…");
- const bh=118+sh.length*40,by=975;x.fillStyle="#132037";x.strokeStyle="#25344d";x.lineWidth=2;x.beginPath();x.roundRect(bx,by,bw,bh,26);x.fill();x.stroke();
- x.textAlign="left";x.fillStyle="#a3acbb";x.font="700 24px Manrope,sans-serif";x.fillText("ΤΟ ΕΠΙΠΕΔΟ ΜΟΥ ΦΑΙΝΕΤΑΙ",bx+40,by+52);
- x.fillStyle=r.fit==="Σωστό"?"#3ccf91":"#f5a524";x.font="800 32px Manrope,sans-serif";x.fillText(r.fit,bx+40,by+96);
- x.fillStyle="#dbe2ec";x.font="500 28px Manrope,sans-serif";sh.forEach((t,i)=>x.fillText(t,bx+40,by+146+i*40));
- x.textAlign="center";x.fillStyle="#6b778b";x.font="700 22px Manrope,sans-serif";x.fillText(`Court House · ${new Date().toLocaleDateString("el-GR",{day:"numeric",month:"long",year:"numeric"})}`,C,H-50);
+ /* brand */
+ x.save();x.translate(C-38,84);x.scale(.255,.255);x.strokeStyle=ACC;x.lineWidth=14;x.stroke(new Path2D("M10 188 22 34 90 112 150 10 210 112 278 34 290 188Z"));x.restore();
+ x.fillStyle="#fff";x.font="700 66px 'EB Garamond',Georgia,serif";x.fillText("DUKE",C,196);
+ x.fillStyle="#cfd6e2";x.font="800 15px Manrope,sans-serif";x.letterSpacing="9px";x.fillText("PADEL",C+4,226);
+ x.font="800 17px Manrope,sans-serif";x.letterSpacing="5px";const pt="MATCHUP · LEVEL TEST",pw=x.measureText(pt).width+56;
+ x.strokeStyle=ACC+"88";x.lineWidth=2;rr(C-pw/2,252,pw,46,23);x.stroke();x.fillStyle=ACC;x.fillText(pt,C+2,282);x.letterSpacing="0px";
+ /* name */
+ x.fillStyle=INK;x.font="700 58px 'Noto Serif',Georgia,serif";let nm=r.name;while(x.measureText(nm).width>W-2*P&&nm.length>4)nm=nm.slice(0,-2)+"…";x.fillText(nm,C,384);
+ /* ring with ten ticks, one per level */
+ const cy=575,R=146;
+ for(let i=0;i<10;i++){const t=-Math.PI/2+Math.PI*2*(i/10),done=i<Math.floor(r.l);x.fillStyle=done?lc:"#2a3b5a";x.beginPath();x.arc(C+Math.cos(t)*(R+36),cy+Math.sin(t)*(R+36),5,0,Math.PI*2);x.fill()}
+ x.lineCap="round";x.lineWidth=26;x.strokeStyle="#1d2d49";x.beginPath();x.arc(C,cy,R,0,Math.PI*2);x.stroke();
+ g=x.createLinearGradient(C-R,cy-R,C+R,cy+R);g.addColorStop(0,"#ffffff");g.addColorStop(.35,lc);g.addColorStop(1,lc);
+ x.strokeStyle=g;x.shadowColor=lc+"aa";x.shadowBlur=24;x.beginPath();x.arc(C,cy,R,-Math.PI/2,-Math.PI/2+Math.PI*2*r.l/10);x.stroke();x.shadowBlur=0;
+ x.fillStyle="#fff";x.font="700 124px 'Noto Serif',Georgia,serif";x.fillText(r.l.toFixed(1),C,cy+40);
+ x.fillStyle=MUT;x.font="700 24px Manrope,sans-serif";x.letterSpacing="3px";x.fillText("/ 10",C+2,cy+84);x.letterSpacing="0px";
+ x.fillStyle=lc;x.font="700 54px 'Noto Serif',Georgia,serif";x.fillText(r.lv,C,830);
+ /* category scale E–A with a marker at the level */
+ const sx=P+20,sw=W-2*(P+20),sy=880,px=v=>sx+sw*(v-1)/9;
+ BANDS.forEach(([k,lo,hi],i)=>{const a=px(lo)+(i?3:0),e=px(hi)-(i<BANDS.length-1?3:0),on=k===r.b;x.fillStyle=on?col((lo+hi)/2):col((lo+hi)/2)+"55";rr(a,sy,e-a,14,7);x.fill();
+  x.fillStyle=on?INK:MUT;x.font=(on?"800 ":"700 ")+"24px Manrope,sans-serif";x.fillText(k,(a+e)/2,sy+52)});
+ const mxp=px(r.l);x.fillStyle="#fff";x.shadowColor="rgba(0,0,0,.45)";x.shadowBlur=10;x.beginPath();x.arc(mxp,sy+7,15,0,Math.PI*2);x.fill();x.shadowBlur=0;x.fillStyle=lc;x.beginPath();x.arc(mxp,sy+7,8,0,Math.PI*2);x.fill();
+ /* three facts */
+ const fy=976,fh=118,gap=18,fw=(W-2*P-2*gap)/3,facts=[["ΚΑΤΗΓΟΡΙΑ",`${r.b} · ${r.bd[1]}–${r.bd[2]}`],["ΠΙΘΑΝΟ ΕΥΡΟΣ",`${r.lo.toFixed(1)}–${r.hi.toFixed(1)}`],["ΠΛΕΥΡΑ",r.side]];
+ facts.forEach(([k,v],i)=>{const X=P+i*(fw+gap);x.fillStyle="rgba(255,255,255,.045)";x.strokeStyle="rgba(255,255,255,.09)";x.lineWidth=2;rr(X,fy,fw,fh,24);x.fill();x.stroke();
+  x.fillStyle=MUT;x.font="800 17px Manrope,sans-serif";x.letterSpacing="2px";x.fillText(k,X+fw/2,fy+44);x.letterSpacing="0px";
+  let f=34;x.font=`800 ${f}px Manrope,sans-serif`;while(x.measureText(v).width>fw-30&&f>20){f-=2;x.font=`800 ${f}px Manrope,sans-serif`}x.fillStyle=INK;x.fillText(v,X+fw/2,fy+90)});
+ /* the player's opinion */
+ const ok=r.fit==="Σωστό",up=/ψηλό/.test(r.fit),oc=ok?"#3ccf91":"#f5a524",by=1124,bx=P,bw=W-2*P;
+ g=x.createLinearGradient(bx,by,bx+bw,by+boxH);g.addColorStop(0,oc+"26");g.addColorStop(1,"rgba(255,255,255,.035)");x.fillStyle=g;x.strokeStyle=oc+"66";x.lineWidth=2;rr(bx,by,bw,boxH,30);x.fill();x.stroke();
+ const ix=bx+76,iy=by+88;x.fillStyle=oc;x.beginPath();x.arc(ix,iy,40,0,Math.PI*2);x.fill();
+ x.strokeStyle="#0e192b";x.lineWidth=8;x.lineCap="round";x.lineJoin="round";x.beginPath();
+ if(ok){x.moveTo(ix-17,iy+1);x.lineTo(ix-5,iy+13);x.lineTo(ix+18,iy-12)}else if(up){x.moveTo(ix,iy+17);x.lineTo(ix,iy-15);x.moveTo(ix-13,iy-3);x.lineTo(ix,iy-16);x.lineTo(ix+13,iy-3)}else{x.moveTo(ix,iy-17);x.lineTo(ix,iy+15);x.moveTo(ix-13,iy+3);x.lineTo(ix,iy+16);x.lineTo(ix+13,iy+3)}
+ x.stroke();
+ x.textAlign="left";x.fillStyle=MUT;x.font="800 18px Manrope,sans-serif";x.letterSpacing="2.5px";x.fillText("ΤΟ ΕΠΙΠΕΔΟ ΜΟΥ ΦΑΙΝΕΤΑΙ",ix+66,iy-14);x.letterSpacing="0px";
+ x.fillStyle=INK;x.font="700 42px 'Noto Serif',Georgia,serif";x.fillText(r.fit,ix+66,iy+34);
+ if(notes.length){const ny=by+176;x.strokeStyle="rgba(255,255,255,.1)";x.lineWidth=2;x.beginPath();x.moveTo(bx+40,ny-14);x.lineTo(bx+bw-40,ny-14);x.stroke();
+  x.fillStyle=oc;x.font="700 86px 'Noto Serif',Georgia,serif";x.fillText("“",bx+36,ny+70);
+  x.fillStyle="#dbe2ec";x.font=NF;notes.forEach((t,i)=>x.fillText(t,bx+96,ny+44+i*46))}
+ x.textAlign="center";x.fillStyle="#6b778b";x.font="700 22px Manrope,sans-serif";x.letterSpacing="1px";
+ x.fillText(`COURT HOUSE · ${new Date().toLocaleDateString("el-GR",{day:"numeric",month:"long",year:"numeric"}).toUpperCase()}`,C,H-72);x.letterSpacing="0px";
  return await new Promise(res=>cv.toBlob(res,"image/png"));
 }
 /* pilot: accounts are not open yet; the player sends the result and a short opinion to the coach instead */
@@ -2600,23 +2627,20 @@ function stSoon(c,l,name){
  <label class="f">Το επίπεδο ${l.toFixed(1)} για μένα είναι</label><div class="chips" id="fbFit"><button type="button" class="chip plain" data-v="Πιο χαμηλό από ό,τι παίζω">Πιο χαμηλό</button><button type="button" class="chip plain" data-v="Σωστό">Σωστό</button><button type="button" class="chip plain" data-v="Πιο ψηλό από ό,τι παίζω">Πιο ψηλό</button></div>
  <label class="f" for="fbTxt">Σχόλια (προαιρετικά)</label><textarea id="fbTxt" rows="3" placeholder="π.χ. μια ερώτηση που δεν κατάλαβα"></textarea>
  <button type="button" class="go" id="fbSend" style="margin-top:14px;width:100%">Στείλε το στον προπονητή</button><div class="err" id="fbErr"></div>
- <p class="small mut" style="margin:8px 0 0">Ανοίγει το Viber, το WhatsApp ή τα μηνύματα με το αποτέλεσμα και τα σχόλιά σου.</p><div id="fbOut"></div>`;
+ <p class="small mut" style="margin:8px 0 0">Φτιάχνει μια κάρτα με το επίπεδο και τα σχόλιά σου, για να τη στείλεις σε Viber ή WhatsApp.</p><div id="fbOut"></div>`;
  $("fbFit").onclick=e=>{const b=e.target.closest(".chip");if(!b)return;fit=b.dataset.v;$("fbFit").querySelectorAll(".chip").forEach(x=>{x.classList.toggle("on",x===b);x.setAttribute("aria-pressed",x===b)});$("fbErr").textContent=""};
  $("fbSend").onclick=async()=>{
   if(!fit){$("fbErr").textContent="Διάλεξε αν το επίπεδο σου φαίνεται σωστό";return}
   const b=band(l),bd=BANDS.find(x=>x[0]===b),note=$("fbTxt").value.trim();
   const r={name,l,lv:lvName(l),b,bd,lo:c.lo,hi:c.hi,side,fit,note};
-  const text=`🎾 MatchUp · Level test\n\n${name}\nΕπίπεδο ${l.toFixed(1)} · ${r.lv}\nΚατηγορία ${b} (${bd[1]}–${bd[2]})\nΠιθανό εύρος ${c.lo.toFixed(1)}–${c.hi.toFixed(1)}\nΠλευρά: ${side}\n\nΤο επίπεδο μου φαίνεται: ${fit}${note?`\nΣχόλια: ${note}`:""}`;
-  const done=t=>{$("fbOut").innerHTML=`<p class="small" style="margin:12px 0 0;color:var(--free)">${t}</p>`};
   $("fbSend").disabled=true;let blob=null;try{blob=await stCard(r)}catch(e){}$("fbSend").disabled=false;
-  const file=blob&&new File([blob],"matchup-level.png",{type:"image/png"});
-  /* image and text together where the phone allows it, else the text alone */
-  if(navigator.share){
-   const withImg=file&&navigator.canShare&&navigator.canShare({files:[file]});
-   try{await navigator.share(withImg?{files:[file],text}:{text});done("Ευχαριστούμε για τη γνώμη σου.");return}catch(e){if(e&&e.name==="AbortError")return}}
-  let copied=false;try{await navigator.clipboard.writeText(text);copied=true}catch(e){}
-  const url=blob?URL.createObjectURL(blob):"";
-  $("fbOut").innerHTML=`<p class="small" style="margin:12px 0 0;color:${copied?"var(--free)":"var(--acc)"}">${copied?"Το κείμενο αντιγράφηκε. Επικόλλησέ το σε μήνυμα στον προπονητή.":"Αντέγραψε το κείμενο και στείλ' το στον προπονητή:"}</p>${copied?"":`<div class="fbtxt">${esc(text)}</div>`}${url?`<img src="${url}" alt="Το αποτέλεσμά σου" style="width:100%;border-radius:14px;margin-top:12px"><a href="${url}" download="matchup-level.png" class="small" style="display:inline-block;margin-top:8px;color:var(--acc);font-weight:700">Αποθήκευση εικόνας</a>`:""}`;
+  if(!blob){$("fbErr").textContent="Η εικόνα δεν βγήκε. Δοκίμασε ξανά.";return}
+  const file=new File([blob],"matchup-level.png",{type:"image/png"}),url=URL.createObjectURL(blob);
+  const pic=`<img src="${url}" alt="Η κάρτα του αποτελέσματός σου" style="width:100%;border-radius:16px;margin-top:14px;display:block">`;
+  /* only the image: it carries the level, the category and the comments */
+  if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
+   try{await navigator.share({files:[file]});$("fbOut").innerHTML=`<p class="small" style="margin:12px 0 0;color:var(--free)">Ευχαριστούμε για τη γνώμη σου.</p>${pic}`;return}catch(e){if(e&&e.name==="AbortError")return}}
+  $("fbOut").innerHTML=`<p class="small" style="margin:12px 0 0;color:var(--acc)">Αποθήκευσε την εικόνα και στείλ' τη στον προπονητή.</p>${pic}<a href="${url}" download="matchup-level.png" class="small" style="display:inline-block;margin-top:10px;color:var(--acc);font-weight:700">Αποθήκευση εικόνας</a>`;
  };
  box.scrollIntoView({behavior:calm()?"auto":"smooth",block:"start"});
 }
