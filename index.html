@@ -2559,9 +2559,40 @@ function stRes(prev){
   setOB({ans:c.ans,self:c.self,level:l,name,phone,side:$("sside").value,times:[],at:Date.now()});authView("up")};
  return c;
 }
+/* the pilot's result card: a 1080×1350 image to send with the message */
+async function stCard(r){
+ try{await document.fonts.ready;await Promise.all(["700 60px 'Noto Serif'","800 30px Manrope","700 30px Manrope","500 30px Manrope","700 90px 'EB Garamond'"].map(f=>document.fonts.load(f)))}catch(e){}
+ const W=1080,H=1350,cv=document.createElement("canvas");cv.width=W;cv.height=H;const x=cv.getContext("2d"),lc=col(r.l),C=W/2;
+ x.fillStyle="#0e192b";x.fillRect(0,0,W,H);
+ const g=x.createRadialGradient(C,560,40,C,560,620);g.addColorStop(0,lc+"33");g.addColorStop(1,"#0e192b00");x.fillStyle=g;x.fillRect(0,0,W,H);
+ x.strokeStyle="rgba(255,255,255,.06)";x.lineWidth=2;x.strokeRect(120,60,W-240,H-120);
+ x.textAlign="center";x.textBaseline="alphabetic";
+ x.save();x.translate(C-36,70);x.scale(.24,.24);x.strokeStyle="#d7f065";x.lineWidth=14;x.lineJoin="miter";x.stroke(new Path2D("M10 188 22 34 90 112 150 10 210 112 278 34 290 188Z"));x.restore();
+ x.fillStyle="#fff";x.font="700 64px 'EB Garamond',Georgia,serif";x.fillText("DUKE",C,176);
+ x.font="800 15px Manrope,sans-serif";x.letterSpacing="8px";x.fillStyle="#cfd6e2";x.fillText("PADEL",C+4,206);
+ x.fillStyle="#d7f065";x.font="800 17px Manrope,sans-serif";x.letterSpacing="7px";x.fillText("MATCHUP · LEVEL TEST",C+3,250);x.letterSpacing="0px";
+ x.fillStyle="#f4f6fa";x.font="700 54px 'Noto Serif',Georgia,serif";
+ let nm=r.name;while(x.measureText(nm).width>W-200&&nm.length>4)nm=nm.slice(0,-2)+"…";x.fillText(nm,C,340);
+ const cy=555,R=150;x.lineCap="round";x.lineWidth=22;x.strokeStyle="#20304c";x.beginPath();x.arc(C,cy,R,0,Math.PI*2);x.stroke();
+ x.strokeStyle=lc;x.beginPath();x.arc(C,cy,R,-Math.PI/2,-Math.PI/2+Math.PI*2*r.l/10);x.stroke();
+ x.fillStyle="#fff";x.font="700 118px 'Noto Serif',Georgia,serif";x.fillText(r.l.toFixed(1),C,cy+38);
+ x.fillStyle="#8d98ab";x.font="700 26px Manrope,sans-serif";x.fillText("/ 10",C,cy+82);
+ x.fillStyle=lc;x.font="700 50px 'Noto Serif',Georgia,serif";x.fillText(r.lv,C,800);
+ x.fillStyle="#f4f6fa";x.font="800 34px Manrope,sans-serif";x.fillText(`Κατηγορία ${r.b} · ${r.bd[1]}–${r.bd[2]}`,C,862);
+ x.fillStyle="#a3acbb";x.font="500 30px Manrope,sans-serif";x.fillText(`Πιθανό εύρος ${r.lo.toFixed(1)}–${r.hi.toFixed(1)} · ${r.side}`,C,912);
+ /* the player's opinion in a box, so it travels even if the app drops the text */
+ const bx=120,bw=W-240,lines=[];if(r.note){x.font="500 28px Manrope,sans-serif";let ln="";for(const w of r.note.split(/\s+/)){const t=ln?ln+" "+w:w;if(x.measureText(t).width>bw-80&&ln){lines.push(ln);ln=w}else ln=t}if(ln)lines.push(ln)}
+ const sh=lines.slice(0,4);if(lines.length>4)sh[3]=sh[3].replace(/.{0,2}$/,"…");
+ const bh=118+sh.length*40,by=975;x.fillStyle="#132037";x.strokeStyle="#25344d";x.lineWidth=2;x.beginPath();x.roundRect(bx,by,bw,bh,26);x.fill();x.stroke();
+ x.textAlign="left";x.fillStyle="#a3acbb";x.font="700 24px Manrope,sans-serif";x.fillText("ΤΟ ΕΠΙΠΕΔΟ ΜΟΥ ΦΑΙΝΕΤΑΙ",bx+40,by+52);
+ x.fillStyle=r.fit==="Σωστό"?"#3ccf91":"#f5a524";x.font="800 32px Manrope,sans-serif";x.fillText(r.fit,bx+40,by+96);
+ x.fillStyle="#dbe2ec";x.font="500 28px Manrope,sans-serif";sh.forEach((t,i)=>x.fillText(t,bx+40,by+146+i*40));
+ x.textAlign="center";x.fillStyle="#6b778b";x.font="700 22px Manrope,sans-serif";x.fillText(`Court House · ${new Date().toLocaleDateString("el-GR",{day:"numeric",month:"long",year:"numeric"})}`,C,H-50);
+ return await new Promise(res=>cv.toBlob(res,"image/png"));
+}
 /* pilot: accounts are not open yet; the player sends the result and a short opinion to the coach instead */
 function stSoon(c,l,name){
- const box=$("sres").querySelector(".card");let fit="";
+ const box=$("sres").querySelector(".card"),side=sideTxt($("sside").value);let fit="";
  box.className="card stsoon";
  box.innerHTML=`<span class="pill acc">Σύντομα διαθέσιμο</span><h3 style="margin-top:10px">Οι λογαριασμοί ανοίγουν σύντομα</h3>
  <p class="small mut" style="margin:6px 0 0">Ευχαριστούμε που έκανες το τεστ. Μόλις ανοίξει το MatchUp στο Court House, θα φτιάξεις λογαριασμό και θα μπαίνεις σε αγώνες στο επίπεδό σου.</p>
@@ -2574,11 +2605,18 @@ function stSoon(c,l,name){
  $("fbSend").onclick=async()=>{
   if(!fit){$("fbErr").textContent="Διάλεξε αν το επίπεδο σου φαίνεται σωστό";return}
   const b=band(l),bd=BANDS.find(x=>x[0]===b),note=$("fbTxt").value.trim();
-  const ans=c.ans.map((a,i)=>`${i+1}. ${QS[i][2][a]}`).concat(`13. ${c.self} · ${LV[c.self-1][0]}`).join("\n");
-  const text=`MatchUp · τεστ επιπέδου\n${name}\nΕπίπεδο ${l.toFixed(1)} · ${lvName(l)} · Κατηγορία ${b} (${bd[1]}–${bd[2]})\nΠιθανό εύρος ${c.lo.toFixed(1)}–${c.hi.toFixed(1)}\nΠλευρά: ${sideTxt($("sside")?$("sside").value:"Any")}\nΤο επίπεδο μου φαίνεται: ${fit}${note?`\nΣχόλια: ${note}`:""}\n\nΑπαντήσεις:\n${ans}`;
-  const show=()=>{$("fbOut").innerHTML=`<p class="small" style="margin:12px 0 0;color:var(--acc)">Αντέγραψε το κείμενο και στείλ' το στον προπονητή:</p><div class="fbtxt">${esc(text)}</div>`};
-  if(navigator.share){try{await navigator.share({text});$("fbOut").innerHTML=`<p class="small" style="margin:12px 0 0;color:var(--free)">Ευχαριστούμε για τη γνώμη σου.</p>`;return}catch(e){if(e&&e.name==="AbortError")return}}
-  try{await navigator.clipboard.writeText(text);$("fbOut").innerHTML=`<p class="small" style="margin:12px 0 0;color:var(--free)">Αντιγράφηκε. Επικόλλησέ το σε μήνυμα στον προπονητή.</p>`}catch(e){show()}
+  const r={name,l,lv:lvName(l),b,bd,lo:c.lo,hi:c.hi,side,fit,note};
+  const text=`🎾 MatchUp · Level test\n\n${name}\nΕπίπεδο ${l.toFixed(1)} · ${r.lv}\nΚατηγορία ${b} (${bd[1]}–${bd[2]})\nΠιθανό εύρος ${c.lo.toFixed(1)}–${c.hi.toFixed(1)}\nΠλευρά: ${side}\n\nΤο επίπεδο μου φαίνεται: ${fit}${note?`\nΣχόλια: ${note}`:""}`;
+  const done=t=>{$("fbOut").innerHTML=`<p class="small" style="margin:12px 0 0;color:var(--free)">${t}</p>`};
+  $("fbSend").disabled=true;let blob=null;try{blob=await stCard(r)}catch(e){}$("fbSend").disabled=false;
+  const file=blob&&new File([blob],"matchup-level.png",{type:"image/png"});
+  /* image and text together where the phone allows it, else the text alone */
+  if(navigator.share){
+   const withImg=file&&navigator.canShare&&navigator.canShare({files:[file]});
+   try{await navigator.share(withImg?{files:[file],text}:{text});done("Ευχαριστούμε για τη γνώμη σου.");return}catch(e){if(e&&e.name==="AbortError")return}}
+  let copied=false;try{await navigator.clipboard.writeText(text);copied=true}catch(e){}
+  const url=blob?URL.createObjectURL(blob):"";
+  $("fbOut").innerHTML=`<p class="small" style="margin:12px 0 0;color:${copied?"var(--free)":"var(--acc)"}">${copied?"Το κείμενο αντιγράφηκε. Επικόλλησέ το σε μήνυμα στον προπονητή.":"Αντέγραψε το κείμενο και στείλ' το στον προπονητή:"}</p>${copied?"":`<div class="fbtxt">${esc(text)}</div>`}${url?`<img src="${url}" alt="Το αποτέλεσμά σου" style="width:100%;border-radius:14px;margin-top:12px"><a href="${url}" download="matchup-level.png" class="small" style="display:inline-block;margin-top:8px;color:var(--acc);font-weight:700">Αποθήκευση εικόνας</a>`:""}`;
  };
  box.scrollIntoView({behavior:calm()?"auto":"smooth",block:"start"});
 }
