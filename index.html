@@ -345,7 +345,7 @@ body.busy main{opacity:.65;pointer-events:none;transition:opacity .2s}
 .langbtn{min-height:0;height:36px;padding:0 11px;border-radius:10px;font:800 12.5px/1 Manrope,sans-serif;letter-spacing:.06em;color:var(--ink);background:var(--s2);border:1px solid var(--line2)}
 .sthero>.stlang{position:absolute!important;top:16px;right:16px;z-index:2}
 @media(max-width:520px){.hdr-r>.langbtn{display:none}}
-.langrow{margin-top:12px}
+.langpick{display:grid;grid-template-columns:36px auto 1fr;gap:12px;align-items:center;margin-top:14px;padding:10px 12px;border-radius:16px;background:var(--s1);border:1px solid var(--line)}.langpick .modes{justify-self:end}.langpick .modes button{min-width:84px}
 .authbox{position:relative}.aulang{position:absolute;top:-52px;right:0}
 /* QR start page: logo first, then the test, then the rating and account creation */
 body.start header,body.start main{display:none}
@@ -2419,7 +2419,7 @@ function renderApp(){
  const steps=STEPS[plat].map((x,i)=>`<li><span class="ic">${ICO[x[0]]}</span><div><div>${i+1}. ${x[1]}</div>${x[2]?`<div class="small mut">${x[2]}</div>`:""}</div></li>`).join("");
  $("appBox").innerHTML=`<div class="grab"></div>
  <div class="apphead"><img src="icon-192.png" alt="" width="52" height="52" onerror="this.style.visibility='hidden'"><div><div class="eyebrow">Εφαρμογή</div><h2 id="appT" style="margin:2px 0 0">MatchUp στο κινητό σου</h2></div></div>
- <button type="button" class="nrow langrow" data-lang><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span><span><b>Γλώσσα</b><span class="small mut">${LANG==="en"?"English · αλλαγή σε Ελληνικά":"Ελληνικά · switch to English"}</span></span><span class="chev" aria-hidden="true">›</span></button>
+ <div class="langpick"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span><b>Γλώσσα</b><div class="modes" role="radiogroup" aria-label="Γλώσσα"><button type="button" role="radio" aria-checked="${LANG!=="en"}" class="${LANG!=="en"?"on":""}" ${LANG==="en"?"data-lang":""}>Ελληνικά</button><button type="button" role="radio" aria-checked="${LANG==="en"}" class="${LANG==="en"?"on":""}" ${LANG!=="en"?"data-lang":""}>English</button></div></div>
  <div class="modes" role="tablist" style="display:flex;margin:14px 0 4px"><button type="button" role="tab" data-atab="install" class="${appTab==="install"?"on":""}" style="flex:1">Εγκατάσταση</button><button type="button" role="tab" data-atab="notify" class="${appTab==="notify"?"on":""}" style="flex:1">Ειδοποιήσεις</button></div>
  ${appTab==="install"?(inst?`<div class="okbox">${ICO.check}<div><b>Η εφαρμογή είναι ήδη στην αρχική σου οθόνη.</b><div class="small mut">Άνοιγε το MatchUp από το εικονίδιο.</div></div></div>`:`
   <p class="small mut" style="margin:10px 0">Ανοίγει σαν κανονική εφαρμογή, χωρίς τη μπάρα του browser, και μπορεί να σου στέλνει ειδοποιήσεις. Δεν χρειάζεται App Store.</p>
