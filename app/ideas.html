@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MatchUp · Νέες ιδέες</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@500;600;700;800&family=Commissioner:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: the MatchUp app itself, a shipped-product mock-up, calm and sporty
+   IDEA: five new screens as the player would see them, inside the app's shell
+   PICTURE: each tab is a working screen (survey, badges, card, profile, career)
+   COLOUR and TYPE: the demo's own: night navy, lime accent, EB Garamond numbers, Commissioner text
+   LAYOUT: one 600px phone column, sticky tab row, one screen at a time */
+:root{color-scheme:dark;--bg:#0e192b;--s1:#132037;--s2:#192741;--s3:#20304c;--line:#25344d;--line2:#33435f;--ink:#f4f6fa;--mut:#a3acbb;--dim:#6b778b;--acc:#d7f065;--accink:#0e192b;--bad:#ff7b6b;--warn:#f5a524;--free:#3ccf91;--num:"EB Garamond",Georgia,serif;--ease:cubic-bezier(.22,.8,.24,1)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0 auto;max-width:600px;padding:0 16px 56px;background:var(--bg);color:var(--ink);font:15.5px/1.5 Commissioner,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--num);font-weight:700;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:34px}h2{font-size:26px;margin-bottom:4px}h3{font-size:19px}
+p{margin:6px 0}.mut{color:var(--mut)}.dim{color:var(--dim)}.small{font-size:13px}
+.top{padding:22px 0 12px}
+.note{display:flex;gap:10px;align-items:flex-start;background:rgba(245,165,36,.09);border:1px solid rgba(245,165,36,.35);border-radius:12px;padding:10px 12px;font-size:13.5px;color:#f7d9a3;margin-top:12px}
+.tabs{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:10px 0;margin:0 -16px;padding-inline:16px;border-bottom:1px solid var(--line)}
+.tabs button{flex:none}
+button{font:inherit;color:inherit;cursor:pointer}
+.pill{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line2);background:var(--s1);font-weight:700;font-size:14px}
+.pill[aria-selected=true]{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.view{display:none;padding-top:18px;animation:in .35s var(--ease) both}.view.on{display:block}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+@media(prefers-reduced-motion:reduce){.view{animation:none}}
+.card{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.sect{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:22px 0 10px}
+.lbl{font-size:13px;font-weight:700;color:var(--mut)}
+.row{display:flex;align-items:center;gap:12px}
+.av{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:15px;background:var(--s3);border:1px solid var(--line2)}
+.btn{min-height:48px;border-radius:14px;border:1px solid var(--line2);background:var(--s2);font-weight:800;padding:0 18px;width:100%}
+.go{background:linear-gradient(180deg,#e0f47e,#cde957);color:var(--accink);border-color:var(--acc)}
+.ghost{background:none;border-color:transparent;color:var(--mut);font-weight:700}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tag{min-height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--line2);background:var(--s2);font-size:13.5px;font-weight:600}
+.tag.pos[aria-pressed=true]{background:rgba(60,207,145,.16);border-color:var(--free);color:#9ff0c8}
+.tag.neg[aria-pressed=true]{background:rgba(255,123,107,.14);border-color:var(--bad);color:#ffc0b7}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:3px 10px;border-radius:12px;background:var(--s3);color:var(--mut)}
+.badge.acc{background:rgba(215,240,101,.14);color:var(--acc)}
+.stars{display:flex;gap:6px;margin-top:8px}
+.stars button{width:46px;height:46px;border-radius:12px;border:1px solid var(--line2);background:var(--s2);font-family:var(--num);font-size:20px;font-weight:700}
+.stars button.on{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+textarea,input[type=text]{width:100%;font:16px/1.4 Commissioner,sans-serif;color:var(--ink);background:var(--s2);border:1px solid var(--line2);border-radius:12px;padding:12px}
+textarea{min-height:80px;resize:vertical}
+.bar{height:8px;border-radius:4px;background:var(--s3);overflow:hidden}.bar i{display:block;height:100%;border-radius:4px;background:var(--acc)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.ach{background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:left;min-height:150px;display:flex;flex-direction:column;gap:6px}
+.ach svg{width:44px;height:44px}
+.ach.lock{opacity:.55}.ach.lock svg{filter:grayscale(1)}
+.ach b{font-size:14.5px;line-height:1.25}
+.big{font-family:var(--num);font-weight:700;font-size:clamp(44px,12vw,60px);line-height:1}
+.tier{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:12px}
+.tier div{text-align:center;font-size:12px;font-weight:700;padding:8px 2px;border-radius:10px;background:var(--s2);color:var(--dim)}
+.tier div.done{color:var(--ink)}.tier div.now{background:var(--acc);color:var(--accink)}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--line);font-size:14.5px}
+.list li:first-child{border-top:0}
+.pts{font-family:var(--num);font-weight:700;font-size:17px;white-space:nowrap;color:var(--acc)}
+.meter{margin-top:14px}.meter .row{justify-content:space-between}
+.meter .val{font-family:var(--num);font-size:22px;font-weight:700}
+.hint{font-size:13px;color:var(--mut);margin-top:4px}
+.warnbox{border-color:rgba(245,165,36,.45);background:linear-gradient(180deg,rgba(245,165,36,.08),var(--s1))}
+.tl{position:relative;margin:4px 0 0;padding:0 0 0 22px;list-style:none}
+.tl:before{content:"";position:absolute;left:6px;top:6px;bottom:6px;width:2px;background:var(--line2)}
+.tl li{position:relative;padding:0 0 16px}
+.tl li:before{content:"";position:absolute;left:-21px;top:5px;width:12px;height:12px;border-radius:50%;background:var(--s3);border:2px solid var(--line2)}
+.tl li.done:before{background:var(--acc);border-color:var(--acc)}
+.tl li.now:before{background:var(--bg);border-color:var(--acc);box-shadow:0 0 0 4px rgba(215,240,101,.18)}
+.ok{color:var(--free)}.err{color:var(--bad)}
+.how{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-top:10px}
+.how div{background:var(--s2);border-radius:12px;padding:10px 12px;font-size:13.5px}
+.how b{display:block;font-size:14px;margin-bottom:2px}
+dialog{background:var(--s1);color:var(--ink);border:1px solid var(--line2);border-radius:18px;max-width:420px;width:calc(100% - 32px);padding:20px}
+dialog::backdrop{background:rgba(5,10,20,.7)}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Νέες ιδέες για το MatchUp</h1>
+  <p class="mut">Οι προτάσεις του Κώστα, όπως θα τις έβλεπε ο παίκτης στην εφαρμογή. Πάτα τα κουμπιά, όλα δουλεύουν.</p>
+  <div class="note">Προεπισκόπηση μόνο. Δεν έχει μπει ακόμα στο demo. Τα ονόματα και τα νούμερα είναι φανταστικά.</div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button class="pill" role="tab" data-v="survey">Μετά τον αγώνα</button>
+  <button class="pill" role="tab" data-v="ach">Achievements</button>
+  <button class="pill" role="tab" data-v="loyal">Loyalty</button>
+  <button class="pill" role="tab" data-v="nick">Nickname</button>
+  <button class="pill" role="tab" data-v="career">Career mode</button>
+  <button class="pill" role="tab" data-v="map">Πώς δένουν</button>
+</nav>
+
+<!-- 1. ΕΡΩΤΗΜΑΤΟΛΟΓΙΟ -->
+<section class="view" id="survey">
+  <div id="sv-form">
+    <div class="row" style="justify-content:space-between;flex-wrap:wrap">
+      <h2>Πώς πήγε ο αγώνας;</h2>
+      <span class="badge acc">Ανώνυμο · Προαιρετικό</span>
+    </div>
+    <p class="mut small">Σάββατο 5/12 · 19:30 · Γήπεδο 2 · Νίκη 6–4, 7–5</p>
+
+    <div class="card">
+      <div class="lbl">Η εμπειρία σου συνολικά</div>
+      <div class="stars" id="stars"></div>
+    </div>
+
+    <div class="sect"><h3>Οι συμπαίκτες σου</h3><span class="small dim">Πάτα ό,τι ισχύει, ή τίποτα</span></div>
+    <div id="players"></div>
+
+    <div class="card">
+      <div class="lbl">Κάτι για τον σύλλογο; (προαιρετικό)</div>
+      <textarea id="sv-note" placeholder="π.χ. το φως στο γήπεδο 2 τρεμόπαιζε"></textarea>
+    </div>
+
+    <p class="small mut">Κανείς δεν βλέπει ποιος έγραψε τι. Οι απαντήσεις μετράνε μόνο όταν μαζευτούν από τουλάχιστον 3 διαφορετικούς αγώνες, και εμφανίζονται σαν σύνολο, όχι ένα ένα.</p>
+    <div style="display:grid;gap:8px;margin-top:12px">
+      <button class="btn go" id="sv-send">Αποστολή ανώνυμα</button>
+      <button class="btn ghost" id="sv-skip">Όχι τώρα</button>
+    </div>
+  </div>
+  <div id="sv-done" hidden>
+    <div class="card" style="text-align:center;padding:28px 16px">
+      <div class="big" style="color:var(--acc)">+3</div>
+      <p class="mut">πόντοι loyalty</p>
+      <h2 style="margin-top:10px">Ευχαριστούμε!</h2>
+      <p class="mut">Η γνώμη σου στάλθηκε ανώνυμα και βοηθά να ταιριάζουμε καλύτερους αγώνες.</p>
+      <button class="btn" id="sv-again" style="margin-top:14px">Δες το ξανά</button>
+    </div>
+    <div class="card">
+      <h3>Τι βλέπει ο κάθε παίκτης για τον εαυτό του</h3>
+      <p class="small mut">Μόνο το σύνολο των τελευταίων 10 αγώνων, ποτέ ονόματα.</p>
+      <ul class="list" style="margin-top:6px">
+        <li><span>Στην ώρα του</span><span class="ok">9 στους 10</span></li>
+        <li><span>Fair play</span><span class="ok">Πολύ καλό</span></li>
+        <li><span>Σωστό επίπεδο για τον αγώνα</span><span>Ναι</span></li>
+        <li><span>Θα ξανάπαιζαν μαζί σου</span><span class="ok">92%</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 2. ACHIEVEMENTS -->
+<section class="view" id="ach">
+  <h2>Achievements</h2>
+  <p class="mut"><b id="ach-n"></b> από <b id="ach-t"></b> ξεκλείδωτα. Πάτα ένα για λεπτομέρειες.</p>
+  <div class="bar" style="margin:10px 0 18px"><i id="ach-bar"></i></div>
+  <div class="grid" id="ach-grid"></div>
+</section>
+
+<!-- 3. LOYALTY -->
+<section class="view" id="loyal">
+  <h2>Duke Club</h2>
+  <div class="card" style="background:linear-gradient(150deg,#22385c,#132037 60%);border-color:var(--line2)">
+    <div class="row" style="justify-content:space-between">
+      <span class="lbl">Οι πόντοι σου</span><span class="badge acc">Silver</span>
+    </div>
+    <div class="big" style="margin-top:6px">1.240</div>
+    <p class="small mut">Άλλοι 260 για Gold</p>
+    <div class="bar" style="margin-top:8px"><i style="width:83%"></i></div>
+    <div class="tier"><div class="done">Bronze<br>0</div><div class="now">Silver<br>800</div><div>Gold<br>1.500</div><div>Platinum<br>3.000</div></div>
+  </div>
+
+  <div class="sect"><h3>Πώς μαζεύεις πόντους</h3></div>
+  <div class="card"><ul class="list">
+    <li><span>Κάθε αγώνας που παίζεις</span><span class="pts">+10</span></li>
+    <li><span>Ήρθες στην ώρα σου</span><span class="pts">+5</span></li>
+    <li><span>Συμπλήρωσες το ερωτηματολόγιο</span><span class="pts">+3</span></li>
+    <li><span>Επιβεβαίωσες το σκορ</span><span class="pts">+2</span></li>
+    <li><span>Έφερες νέο παίκτη στον σύλλογο</span><span class="pts">+50</span></li>
+    <li><span>Ξεκλείδωσες achievement</span><span class="pts">+20</span></li>
+  </ul></div>
+
+  <div class="sect"><h3>Ανταμοιβές</h3><span class="small dim">Για Silver και πάνω</span></div>
+  <div id="rewards"></div>
+
+  <div class="sect"><h3>Τελευταίες κινήσεις</h3></div>
+  <div class="card"><ul class="list">
+    <li><span>Αγώνας 5/12, στην ώρα σου<br><span class="small dim">Γήπεδο 2</span></span><span class="pts">+15</span></li>
+    <li><span>Achievement: Ρολόι<br><span class="small dim">10 αγώνες στην ώρα σου</span></span><span class="pts">+20</span></li>
+    <li><span>Εξαργύρωση: κουτί μπαλάκια<br><span class="small dim">28/11</span></span><span class="pts" style="color:var(--bad)">−300</span></li>
+  </ul></div>
+</section>
+
+<!-- 4. NICKNAME -->
+<section class="view" id="nick">
+  <h2>Το nickname σου</h2>
+  <p class="mut">Έτσι σε βλέπουν οι άλλοι στις προσκλήσεις, στα σκορ και στην κατάταξη. Το πραγματικό σου όνομα το βλέπει μόνο ο σύλλογος.</p>
+  <div class="card">
+    <label class="lbl" for="nk">Nickname</label>
+    <input type="text" id="nk" maxlength="16" value="Ο Τοίχος" autocomplete="off" style="margin-top:6px">
+    <p class="small" id="nk-msg" style="margin-top:6px"></p>
+    <div class="tags" id="nk-sug"></div>
+    <p class="small dim" style="margin-top:10px">3 έως 16 χαρακτήρες. Χωρίς προσβλητικές λέξεις. Αλλάζει μία φορά τον μήνα.</p>
+  </div>
+  <div class="sect"><h3>Πώς φαίνεται</h3></div>
+  <div class="card">
+    <div class="lbl">Πρόσκληση για αγώνα</div>
+    <div class="row" style="margin-top:10px">
+      <div class="av" id="nk-av">ΟΤ</div>
+      <div><b id="nk-show">Ο Τοίχος</b><div class="small mut">Επίπεδο 4.8 · Κατηγορία C · Τακτικός</div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="lbl">Αποτέλεσμα</div>
+    <div class="row" style="justify-content:space-between;margin-top:8px"><span><b class="nk-x">Ο Τοίχος</b> &amp; Λάμπης</span><b style="font-family:var(--num);font-size:20px">6–4 7–5</b></div>
+    <div class="row" style="justify-content:space-between" ><span class="mut">Smash King &amp; Νίκη Κ.</span><span class="dim small">Σάβ 5/12</span></div>
+  </div>
+</section>
+
+<!-- 5. CAREER MODE -->
+<section class="view" id="career">
+  <h2>Η καριέρα σου</h2>
+  <p class="mut">Ο χαρακτήρας σου είναι ζωντανός. Δεν ανεβαίνει μόνο το επίπεδο: η συνέπεια και η αξιοπιστία θέλουν να τις κρατάς ψηλά, αλλιώς πέφτουν σιγά σιγά.</p>
+
+  <div class="card">
+    <div class="row">
+      <div class="av" style="width:58px;height:58px;font-size:18px;background:var(--acc);color:var(--accink);border:0">ΟΤ</div>
+      <div><h3>Ο Τοίχος</h3><div class="small mut">Τακτικός · Σεζόν 2 · 47 αγώνες</div></div>
+    </div>
+    <div class="meter"><div class="row"><span class="lbl">Επίπεδο</span><span class="val">4.8</span></div>
+      <div class="bar"><i style="width:48%"></i></div><p class="hint">Κατηγορία C. Ανεβαίνει με νίκες απέναντι σε δυνατότερους.</p></div>
+    <div class="meter"><div class="row"><span class="lbl">Συνέπεια (commitment)</span><span class="val" id="m-com">78</span></div>
+      <div class="bar"><i id="b-com" style="width:78%;background:var(--free)"></i></div><p class="hint">Παίζεις τακτικά, δεν ακυρώνεις τελευταία στιγμή. Πέφτει 2 πόντους την εβδομάδα χωρίς αγώνα.</p></div>
+    <div class="meter"><div class="row"><span class="lbl">Αξιοπιστία (credibility)</span><span class="val">91</span></div>
+      <div class="bar"><i style="width:91%;background:#7cc4ff"></i></div><p class="hint">Από τα ανώνυμα ερωτηματολόγια: στην ώρα σου, fair play, σωστά σκορ.</p></div>
+  </div>
+
+  <div class="card warnbox">
+    <div class="row" style="justify-content:space-between"><b>Δεν έχεις παίξει 12 μέρες</b><span class="badge" style="color:var(--warn)">−2 / εβδ.</span></div>
+    <p class="small mut">Η συνέπειά σου αρχίζει να πέφτει. Κλείσε έναν αγώνα αυτή την εβδομάδα για να μείνει ζωντανός ο χαρακτήρας σου.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+      <button class="btn go" id="c-play">Βρες αγώνα</button>
+      <button class="btn" id="c-wait">Δες σε 3 εβδ.</button>
+    </div>
+  </div>
+
+  <div class="sect"><h3>Στόχοι σεζόν</h3><span class="small dim">Λήγει 31/12</span></div>
+  <div class="card"><ul class="list">
+    <li><span>Παίξε 8 αγώνες<div class="bar" style="width:160px;margin-top:6px"><i style="width:62%"></i></div></span><span class="small mut">5/8</span></li>
+    <li><span>Παίξε με 5 καινούργιους<div class="bar" style="width:160px;margin-top:6px"><i style="width:40%"></i></div></span><span class="small mut">2/5</span></li>
+    <li><span>Κράτα την αξιοπιστία πάνω από 85</span><span class="ok small">Εντάξει</span></li>
+  </ul></div>
+
+  <div class="sect"><h3>Η διαδρομή σου</h3></div>
+  <div class="card"><ol class="tl">
+    <li class="done"><b>Νεοφερμένος</b><div class="small mut">Μάρ 2026 · Πρώτος αγώνας, κατηγορία Rookie</div></li>
+    <li class="done"><b>Ανέβηκε στη D</b><div class="small mut">Μάι 2026 · 12 αγώνες</div></li>
+    <li class="done"><b>Ανέβηκε στη C</b><div class="small mut">Σεπ 2026 · Σεζόν 1 έκλεισε 3ος στον σύλλογο</div></li>
+    <li class="now"><b>Τακτικός</b><div class="small mut">Τώρα · Σεζόν 2</div></li>
+    <li><b>Βετεράνος</b><div class="small mut">100 αγώνες, συνέπεια πάνω από 80 για 3 μήνες</div></li>
+    <li><b>Θρύλος του συλλόγου</b><div class="small mut">250 αγώνες, αξιοπιστία πάνω από 90</div></li>
+  </ol></div>
+</section>
+
+<!-- 6. ΠΩΣ ΔΕΝΟΥΝ -->
+<section class="view" id="map">
+  <h2>Πώς δένουν μεταξύ τους</h2>
+  <p class="mut">Όλα τροφοδοτούν τον ίδιο χαρακτήρα, ώστε ο παίκτης να έχει λόγο να γυρνάει.</p>
+  <div class="card"><ul class="list">
+    <li><span><b>Ερωτηματολόγιο</b><br><span class="small mut">ανώνυμο, μετά από κάθε αγώνα</span></span><span class="small">→ Αξιοπιστία</span></li>
+    <li><span><b>Αγώνες που παίζεις</b><br><span class="small mut">χωρίς ακυρώσεις</span></span><span class="small">→ Συνέπεια</span></li>
+    <li><span><b>Νίκες και ήττες</b><br><span class="small mut">ήδη στο demo</span></span><span class="small">→ Επίπεδο</span></li>
+    <li><span><b>Achievements</b><br><span class="small mut">ορόσημα στον δρόμο</span></span><span class="small">→ Πόντοι loyalty</span></li>
+    <li><span><b>Πόντοι loyalty</b><br><span class="small mut">Bronze ως Platinum</span></span><span class="small">→ Δώρα συλλόγου</span></li>
+    <li><span><b>Nickname</b><br><span class="small mut">η ταυτότητα του χαρακτήρα</span></span><span class="small">→ Παντού</span></li>
+  </ul></div>
+  <h3 style="margin-top:20px">Ανοιχτές ερωτήσεις για εσένα και τον Κώστα</h3>
+  <div class="how">
+    <div><b>Ανωνυμία</b>Αρκεί το όριο των 3 αγώνων, ή θέλετε και καθυστέρηση πριν φανεί κάτι;</div>
+    <div><b>Κλέψιμο</b>Μετά από πόσες αναφορές ενημερώνεται ο σύλλογος;</div>
+    <div><b>Ανταμοιβές</b>Ποια δώρα μπορεί πραγματικά να δώσει το Duke;</div>
+    <div><b>Πτώση</b>2 πόντοι την εβδομάδα είναι πολύ ή λίγο;</div>
+  </div>
+</section>
+
+<dialog id="dlg"><div id="dlg-b"></div><button class="btn" style="margin-top:14px" id="dlg-x">Κλείσιμο</button></dialog>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+// tabs
+const show=v=>{if(!document.getElementById(v))v='survey';$$('.view').forEach(e=>e.classList.toggle('on',e.id===v));$$('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));};
+$$('.tabs button').forEach(b=>b.onclick=()=>{location.hash=b.dataset.v;show(b.dataset.v);scrollTo({top:0})});
+addEventListener('hashchange',()=>show(location.hash.slice(1)));
+show(location.hash.slice(1));
+
+// survey
+let star=0;
+$('#stars').innerHTML=[1,2,3,4,5].map(n=>`<button aria-label="${n} στα 5">${n}</button>`).join('');
+$$('#stars button').forEach((b,i)=>b.onclick=()=>{star=i+1;$$('#stars button').forEach((x,j)=>x.classList.toggle('on',j<star))});
+const players=[['ΛΜ','Λάμπης','συμπαίκτης'],['SK','Smash King','αντίπαλος'],['ΝΚ','Νίκη Κ.','αντίπαλος']];
+const pos=['Στην ώρα του','Fair play','Καλή παρέα','Σωστό επίπεδο','Θα ξανάπαιζα μαζί του'];
+const neg=['Άργησε','Αμφισβητούσε μπάλες / έκλεβε','Πολύ πιο δυνατός','Πολύ πιο αδύναμος','Άσχημη συμπεριφορά'];
+$('#players').innerHTML=players.map(p=>`<div class="card"><div class="row"><div class="av">${p[0]}</div><div><b>${p[1]}</b><div class="small dim">${p[2]}</div></div></div>
+<div class="tags">${pos.map(t=>`<button class="tag pos" aria-pressed="false">${t}</button>`).join('')}</div>
+<div class="tags">${neg.map(t=>`<button class="tag neg" aria-pressed="false">${t}</button>`).join('')}</div></div>`).join('');
+$$('.tag').forEach(t=>t.onclick=()=>t.setAttribute('aria-pressed',t.getAttribute('aria-pressed')!=='true'));
+$('#sv-send').onclick=()=>{$('#sv-form').hidden=true;$('#sv-done').hidden=false;scrollTo({top:0})};
+$('#sv-skip').onclick=()=>openDlg('<h3>Κανένα πρόβλημα</h3><p class="mut">Το ερωτηματολόγιο είναι προαιρετικό. Θα μείνει διαθέσιμο για 48 ώρες στις ειδοποιήσεις, μετά χάνεται.</p>');
+$('#sv-again').onclick=()=>{$('#sv-form').hidden=false;$('#sv-done').hidden=true};
+
+// achievements
+const ic=(c,d)=>`<svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="20" fill="${c}" opacity=".18"/><circle cx="22" cy="22" r="20" fill="none" stroke="${c}" stroke-width="2"/>${d}</svg>`;
+const A=[
+ ['Πρώτο σερβίς','Έπαιξες τον πρώτο σου αγώνα',1,1,'#d7f065','<path d="M15 23l5 5 10-11" stroke="#d7f065" stroke-width="3" fill="none" stroke-linecap="round"/>'],
+ ['Ρολόι','10 αγώνες στη σειρά στην ώρα σου',10,10,'#3ccf91','<circle cx="22" cy="22" r="9" fill="none" stroke="#3ccf91" stroke-width="2.5"/><path d="M22 16v6l4 3" stroke="#3ccf91" stroke-width="2.5" fill="none" stroke-linecap="round"/>'],
+ ['Κύριος του γηπέδου','Fair play σε 20 αγώνες, από τα ερωτηματολόγια',14,20,'#7cc4ff','<path d="M22 12l8 4v6c0 5-4 8-8 10-4-2-8-5-8-10v-6z" fill="none" stroke="#7cc4ff" stroke-width="2.5"/>'],
+ ['Κοινωνικός','Έπαιξες με 15 διαφορετικούς παίκτες',15,15,'#f5a524','<circle cx="17" cy="19" r="4" fill="#f5a524"/><circle cx="27" cy="19" r="4" fill="#f5a524"/><path d="M10 31c1-5 13-5 14 0M20 31c1-5 13-5 14 0" stroke="#f5a524" stroke-width="2.5" fill="none"/>'],
+ ['Ανάβαση','Ανέβηκες κατηγορία',1,1,'#d7f065','<path d="M14 28l8-10 8 10" stroke="#d7f065" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M14 33h16" stroke="#d7f065" stroke-width="3" stroke-linecap="round"/>'],
+ ['Σερί','5 νίκες στη σειρά',3,5,'#ff7b6b','<path d="M23 11c1 5 7 7 7 14a8 8 0 01-16 0c0-4 3-6 4-9 1 3 3 4 5 4-1-3-1-6 0-9z" fill="#ff7b6b"/>'],
+ ['Νυχτοπούλι','10 αγώνες μετά τις 22:00',6,10,'#b59cff','<path d="M26 13a10 10 0 100 18 8 8 0 010-18z" fill="#b59cff"/>'],
+ ['Ανατροπή','Νίκη αφού έχασες το πρώτο σετ',0,1,'#3ccf91','<path d="M14 22a8 8 0 0114-5M30 22a8 8 0 01-14 5" stroke="#3ccf91" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M28 12v5h-5M16 32v-5h5" stroke="#3ccf91" stroke-width="2.5" fill="none"/>'],
+ ['Πρεσβευτής','Έφερες 3 φίλους στον σύλλογο',1,3,'#f5a524','<path d="M22 12l3 7h7l-6 4 2 7-6-4-6 4 2-7-6-4h7z" fill="#f5a524"/>'],
+ ['Σιδερένιος','Κανένα χαμένο ραντεβού για 6 μήνες',3,6,'#7cc4ff','<rect x="13" y="14" width="18" height="17" rx="3" fill="none" stroke="#7cc4ff" stroke-width="2.5"/><path d="M13 19h18M18 11v5M26 11v5" stroke="#7cc4ff" stroke-width="2.5"/>']];
+const done=A.filter(a=>a[2]>=a[3]).length;
+$('#ach-n').textContent=done;$('#ach-t').textContent=A.length;$('#ach-bar').style.width=done/A.length*100+'%';
+$('#ach-grid').innerHTML=A.map((a,i)=>{const ok=a[2]>=a[3];return `<button class="ach${ok?'':' lock'}" data-i="${i}">${ic(a[4],a[5])}<b>${a[0]}</b><span class="small mut">${a[1]}</span>${ok?'<span class="small ok" style="margin-top:auto">Ξεκλείδωτο · +20</span>':`<div style="margin-top:auto"><div class="bar"><i style="width:${a[2]/a[3]*100}%"></i></div><span class="small dim">${a[2]}/${a[3]}</span></div>`}</button>`}).join('');
+$$('.ach').forEach(b=>b.onclick=()=>{const a=A[b.dataset.i],ok=a[2]>=a[3];openDlg(`<div style="width:64px">${ic(a[4],a[5])}</div><h2 style="margin-top:8px">${a[0]}</h2><p class="mut">${a[1]}</p><p>${ok?'<span class="ok">Το ξεκλείδωσες. Πήρες 20 πόντους loyalty.</span>':`Πρόοδος: <b>${a[2]} από ${a[3]}</b>. Μόλις το πετύχεις, παίρνεις 20 πόντους loyalty.`}</p>`)});
+
+// rewards
+const R=[['Κουτί μπαλάκια',300],['Δωρεάν ώρα γηπέδου',900],['−20% σε μάθημα με προπονητή',600],['Προτεραιότητα σε τουρνουά',1500]];
+$('#rewards').innerHTML=R.map(r=>`<div class="card row" style="justify-content:space-between"><div><b>${r[0]}</b><div class="pts" style="font-size:15px">${r[1].toLocaleString('el-GR')} πόντοι</div></div><button class="pill" data-p="${r[1]}" data-n="${r[0]}" ${r[1]>1240?'disabled style="opacity:.45"':''}>${r[1]>1240?'Κλειδωμένο':'Εξαργύρωση'}</button></div>`).join('');
+$$('#rewards button:not([disabled])').forEach(b=>b.onclick=()=>openDlg(`<h3>${b.dataset.n}</h3><p class="mut">Θα σου μείνουν ${(1240-b.dataset.p).toLocaleString('el-GR')} πόντοι. Το παίρνεις από τη ρεσεψιόν δείχνοντας τον κωδικό.</p><p class="big" style="font-size:34px;color:var(--acc)">DK-4F7Q</p>`));
+
+// nickname
+const taken=['smash king','ο βράχος','lobster'],bad=['βλακας','μαλακας'];
+const sug=['Ο Τοίχος','Bandeja Boy','Λόμπ Μάστερ','Ο Βράχος'];
+$('#nk-sug').innerHTML=sug.map(s=>`<button class="tag">${s}</button>`).join('');
+const nkCheck=()=>{const v=$('#nk').value.trim(),l=v.toLowerCase(),m=$('#nk-msg');
+ let ok=false;if(v.length<3)m.textContent='Τουλάχιστον 3 χαρακτήρες';else if(bad.some(b=>l.includes(b)))m.textContent='Αυτό δεν επιτρέπεται';else if(taken.includes(l))m.textContent='Το έχει ήδη άλλος παίκτης';else{m.textContent='Διαθέσιμο';ok=true}
+ m.className='small '+(ok?'ok':'err');const n=ok?v:'Ο Τοίχος';$('#nk-show').textContent=n;$$('.nk-x').forEach(e=>e.textContent=n);
+ $('#nk-av').textContent=n.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase()};
+$('#nk').oninput=nkCheck;$$('#nk-sug .tag').forEach(t=>t.onclick=()=>{$('#nk').value=t.textContent;nkCheck()});nkCheck();
+
+// career
+$('#c-wait').onclick=()=>{$('#m-com').textContent='72';$('#b-com').style.width='72%';$('#c-wait').textContent='Έπεσε στο 72';};
+$('#c-play').onclick=()=>openDlg('<h3>Ωραία!</h3><p class="mut">Στο demo αυτό θα σε πήγαινε στην αναζήτηση αγώνα. Με τον πρώτο αγώνα η συνέπεια σταματά να πέφτει και παίρνει +4.</p>');
+
+// dialog
+const dlg=$('#dlg');function openDlg(h){$('#dlg-b').innerHTML=h;dlg.showModal()}
+$('#dlg-x').onclick=()=>dlg.close();dlg.onclick=e=>{if(e.target===dlg)dlg.close()};
+}
+</script>
+</body>
+</html>
