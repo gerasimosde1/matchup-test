@@ -2802,7 +2802,7 @@ async function enablePush(){
 async function disablePush(){
  const sub=await currentSub();
  if(sub){try{if(sb)await sb.rpc("remove_push",{p_endpoint:sub.endpoint})}catch(e){}try{await sub.unsubscribe()}catch(e){}}
- pushState="off";toast(L("Οι ειδοποιήσεις σταμάτησαν. Θα τα βλέπεις μόνο μέσα στην εφαρμογή.","Notifications are off. You'll only see updates inside the app."));renderApp();pwaUI();
+ pushState="off";toast(L("Οι ειδοποιήσεις σταμάτησαν. Τις ενημερώσεις θα τις βλέπεις μόνο μέσα στην εφαρμογή.","Notifications are off. You'll only see updates inside the app."));renderApp();pwaUI();
 }
 async function syncTopics(){const t=getTopics();lsSet("cl_topics",JSON.stringify(t));const sub=await currentSub();if(sub&&sb&&LIVE){try{await sb.rpc("set_push_topics",{p_endpoint:sub.endpoint,p_topics:t})}catch(e){}}}
 const ICO={
