@@ -154,11 +154,18 @@ $('file').addEventListener('change',e=>{const f=e.target.files[0];if(f)load(f)})
 $('other').addEventListener('click',()=>$('file').click());
 function load(f){
   if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);vid.src=url;
-  $('status').textContent='Loading clip…';
-  vid.onloadedmetadata=()=>{drop.style.display='none';stage.style.display='block';$('ctl').hidden=false;
+  $('status').textContent='Loading clip…';$('read').disabled=true;
+  vid.load();
+  /* iPhones only decode frames after a play: prime it silently */
+  vid.play().then(()=>vid.pause()).catch(()=>{});
+  let ok=false;
+  const ready=()=>{if(ok||!vid.videoWidth||!isFinite(vid.duration))return;ok=true;
+    drop.style.display='none';stage.style.display='block';$('ctl').hidden=false;
     $('ts').value=0;$('te').value=Math.min(1000,Math.round(6/vid.duration*1000));trim();drawBox();$('read').disabled=false;
-    $('status').textContent=`${f.name} · ${vid.duration.toFixed(1)} s · ${vid.videoWidth}×${vid.videoHeight}`;};
-  vid.onerror=()=>{$('status').textContent='This browser cannot play that video format. Try MP4 (H.264).'};
+    $('status').textContent=`${f.name} · ${vid.duration.toFixed(1)} s · ${vid.videoWidth}×${vid.videoHeight}`+(sample===false?' · Claude is not reachable in this view, open the page at claude.ai in a browser':'');};
+  vid.onloadeddata=ready;vid.onloadedmetadata=ready;vid.oncanplay=ready;
+  setTimeout(()=>{if(!ok)$('status').textContent='This video will not load here. If it is an iPhone HEVC/MOV clip, open the page in Safari, or set Camera › Formats › Most Compatible and record again.'},6000);
+  vid.onerror=()=>{$('status').textContent='This browser cannot play that video format. Try MP4 (H.264), or record with Camera › Formats › Most Compatible on iPhone.'};
 }
 const t=v=>v/1000*(vid.duration||0);
 function trim(){let s=+$('ts').value,e=+$('te').value;if(e<=s+10){e=Math.min(1000,s+10);$('te').value=e}
@@ -183,7 +190,9 @@ stage.addEventListener('pointerup',()=>start=null);
 stage.addEventListener('pointercancel',()=>start=null);
 
 /* frame grabbing */
-const seek=s=>new Promise(r=>{const d=()=>{vid.removeEventListener('seeked',d);r()};vid.addEventListener('seeked',d);vid.currentTime=s});
+const seek=s=>new Promise(r=>{let done=false;const d=()=>{if(done)return;done=true;vid.removeEventListener('seeked',d);clearTimeout(to);
+    (vid.requestVideoFrameCallback?new Promise(q=>{vid.requestVideoFrameCallback(()=>q());setTimeout(q,250)}):Promise.resolve()).then(r)};
+  const to=setTimeout(d,2000);vid.addEventListener('seeked',d);vid.currentTime=s});
 async function grab(n){
   vid.pause();const s=t(+$('ts').value),e=t(+$('te').value),W=vid.videoWidth,H=vid.videoHeight;
   const sx=B.x*W,sy=B.y*H,sw=Math.max(8,B.w*W),sh=Math.max(8,B.h*H);
@@ -223,8 +232,8 @@ const toBlob=c=>new Promise(r=>c.toBlob(r,'image/jpeg',.85));
 
 /* Claude */
 let sample=null,tts=null,last='';
-(async()=>{try{sample=await claude.use('sample')}catch{}
-  if(!sample)$('status').textContent='Claude is not available in this view, so frames can be grabbed but not read.';})();
+(async()=>{try{sample=await window.claude?.use('sample')}catch{}
+  if(!sample){sample=false;$('status').textContent='Claude is not reachable in this view. Open this page at claude.ai in a browser to read lips.'}})();
 (async()=>{try{tts=await claude.use('tts')}catch{}
   if(tts)tts.onState(({state})=>{$('speak').textContent=state==='speaking'?'Stop':'Say it out loud'})})();
 
@@ -232,9 +241,10 @@ $('read').addEventListener('click',async()=>{
   const btn=$('read');btn.disabled=true;$('say').className='wait';$('say').textContent='Reading…';$('alts').innerHTML='';$('why').textContent='';$('conf').style.width='0';$('confv').textContent='';$('speak').hidden=true;$('voice').hidden=true;
   try{
     const n=+$('nf').value,g=await grab(n);crops=g.frames;render(crops);
-    if(!sample){$('say').textContent='Claude is not available here';return}
+    if(crops.every(f=>f.m===0&&crops.length>1)){$('say').textContent='The frames came out blank or frozen';$('status').textContent='Your browser did not hand over the video frames. Try Chrome or Safari on a computer, or an MP4 clip.';return}
+    if(!sample){$('say').textContent='Claude is not reachable here';$('status').textContent='Open this page at claude.ai in a browser (not inside a preview card) and allow Claude when asked.';return}
     const lim=await sample.limits().catch(()=>({}));
-    if(!lim.images){$('say').textContent='Image reading is not available here';return}
+    if(!lim.images){$('say').textContent='Image reading is not available here';$('status').textContent='Your plan or this view does not let pages send pictures to Claude.';return}
     $('sheet').classList.add('scan');$('status').textContent='Claude is studying the mouth shapes…';
     const imgs=[await toBlob(g.ctx),await sheetBlob(crops,g.cw,g.ch)];
     const step=(g.span/(n-1)*1000).toFixed(0);
