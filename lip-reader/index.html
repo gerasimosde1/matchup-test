@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lip reader</title>
+<meta name="claude:search" content="A lip reading lab: drop in a short video of someone talking, box their mouth, and Claude reads the lips frame by frame and guesses what was said. Shows a contact sheet of mouth crops with a mouth-shape label and a motion bar under each frame, then a transcript with confidence and alternatives that can be read aloud. Like a silent-film decoder or forensic video tool.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3efe8,#0b2423);--band:light-dark(#0d3b3a,#0d3b3a);--ink:light-dark(#13201f,#e9efe9);--mut:light-dark(#4d5c5a,#9fb3b0);--card:light-dark(#fff,#123332);--line:light-dark(#d9d2c6,#24504e);--acc:#ff5a4e;--on:#f3efe8}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Familjen Grotesk",system-ui,sans-serif;line-height:1.05;margin:0}
+header{background:var(--band);color:var(--on);padding:28px 16px 34px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+header .wrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;align-items:center;padding:0}
+h1{font-size:clamp(34px,6vw,52px)}
+header p{color:#c9dbd8;max-width:56ch;margin:12px 0 0}
+#lips{width:100%;max-width:420px;justify-self:end}
+@media(max-width:760px){header .wrap{grid-template-columns:1fr}#lips{justify-self:start;max-width:300px}}
+main{padding:24px 0 60px}
+.grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+h2{font-size:24px;margin-bottom:10px}
+.mut{color:var(--mut);font-size:14px}
+#drop{display:grid;place-items:center;text-align:center;gap:8px;min-height:280px;border:2px dashed var(--line);border-radius:12px;padding:20px;cursor:pointer}
+#drop.over{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,transparent)}
+#stage{position:relative;display:none;border-radius:10px;overflow:hidden;background:#000;touch-action:none;cursor:crosshair;user-select:none}
+#stage video{display:block;width:100%;height:auto}
+#box{position:absolute;border:2px solid var(--acc);box-shadow:0 0 0 9999px rgba(0,0,0,.45);pointer-events:none}
+#box span{position:absolute;top:-24px;left:-2px;background:var(--acc);color:#fff;font-size:13px;padding:1px 8px;border-radius:4px 4px 0 0;white-space:nowrap}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+label{font-size:14px;color:var(--mut);display:grid;gap:4px}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+input[type=text],select{font:16px "IBM Plex Sans",sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px;width:100%}
+button{font:500 16px "IBM Plex Sans",sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.go{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.trim{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;width:100%}
+.fields{display:grid;gap:12px;margin-top:4px}
+#say{font-family:"Familjen Grotesk",sans-serif;font-size:clamp(28px,4.5vw,44px);line-height:1.1;margin:6px 0 12px;min-height:1.1em}
+#say.wait{color:var(--mut)}
+.meter{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--acc);width:0;transition:width .6s}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chips button{min-height:40px;font-size:15px}
+#why{margin-top:14px}
+section{margin-top:24px}
+#sheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+.cell{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;position:relative}
+.cell canvas{display:block;width:100%;height:auto;background:#000}
+.cell b{position:absolute;top:4px;left:6px;font-size:13px;color:#fff;text-shadow:0 1px 2px #000}
+.cell .v{font:700 14px "Familjen Grotesk",sans-serif;padding:6px 8px 2px;min-height:26px}
+.cell .e{height:6px;margin:0 8px 8px;background:var(--line);border-radius:3px;overflow:hidden}
+.cell .e i{display:block;height:100%;background:var(--acc)}
+.scan .cell canvas{animation:sc 1.1s ease-in-out infinite alternate}
+@keyframes sc{to{filter:brightness(1.5) saturate(0)}}
+#status{min-height:1.4em}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div>
+    <h1>Lip reader</h1>
+    <p>Drop in a short clip of someone talking, with or without sound. Draw a box around their mouth and Claude reads the lips frame by frame.</p>
+  </div>
+  <svg id="lips" viewBox="0 0 400 220" aria-hidden="true">
+    <rect x="0" y="0" width="400" height="220" rx="18" fill="#123f3d"/>
+    <g fill="none" stroke="#2c6461" stroke-width="1">
+      <path d="M20 40H380M20 180H380"/><path d="M40 20V200M360 20V200"/>
+    </g>
+    <path id="lu" fill="#ff5a4e"/>
+    <path id="ll" fill="#e0443a"/>
+    <path id="gap" fill="#071b1a"/>
+    <text x="24" y="206" fill="#9fd0c9" font-family="IBM Plex Sans" font-size="15" id="vis">viseme: rest</text>
+    <circle cx="372" cy="28" r="6" fill="#ff5a4e"><animate attributeName="opacity" values="1;.2;1" dur="1.4s" repeatCount="indefinite"/></circle>
+  </svg>
+</div></header>
+
+<main><div class="wrap">
+  <div class="grid">
+    <div class="card">
+      <h2>1. Your clip</h2>
+      <label id="drop" for="file">
+        <span style="font:700 22px 'Familjen Grotesk',sans-serif;color:var(--ink)">Drop a video here, or tap to choose</span>
+        <span class="mut">MP4, WebM or MOV. Face the camera, mouth clearly lit. 2 to 6 seconds of speech works best.</span>
+      </label>
+      <input id="file" type="file" accept="video/*" hidden>
+      <div id="stage"><video id="vid" playsinline muted preload="auto"></video><div id="box"><span>mouth</span></div></div>
+      <div id="ctl" hidden>
+        <p class="mut" style="margin:10px 0 0">Drag on the video to box the mouth. Tight boxes read best.</p>
+        <div class="row"><button id="play">Play</button><label style="flex:1">Scrub<input id="scrub" type="range" min="0" max="1000" value="0"></label></div>
+        <div class="trim">
+          <label>Start <span id="sv">0.0 s</span><input id="ts" type="range" min="0" max="1000" value="0"></label>
+          <label>End <span id="ev">0.0 s</span><input id="te" type="range" min="0" max="1000" value="1000"></label>
+        </div>
+        <div class="row"><button id="other">Choose another clip</button></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2. Read it</h2>
+      <div class="fields">
+        <label>Language<select id="lang"><option>English</option><option>Greek</option><option>Spanish</option><option>French</option><option>German</option><option>Italian</option><option>Portuguese</option><option>Other / unsure</option></select></label>
+        <label>Context hint (optional)<input id="hint" type="text" placeholder="e.g. a football coach shouting at a referee"></label>
+        <label>Frames to read<select id="nf"><option>16</option><option selected>24</option><option>32</option></select></label>
+      </div>
+      <div class="row"><button class="go" id="read" disabled>Read the lips</button><button id="speak" hidden>Say it out loud</button><select id="voice" hidden aria-label="Voice" style="width:auto"><option value="">Voice</option><option>buttery</option><option>airy</option><option>glassy</option><option>rounded</option></select></div>
+      <p id="status" class="mut"></p>
+      <p class="mut" style="margin:18px 0 0">Claude thinks they said</p>
+      <div id="say" class="wait">…</div>
+      <div class="meter" aria-label="Confidence"><i id="conf"></i></div>
+      <p class="mut" id="confv" style="margin:4px 0 0"></p>
+      <div class="chips" id="alts"></div>
+      <p id="why" class="mut"></p>
+    </div>
+  </div>
+
+  <section>
+    <h2>Frame by frame</h2>
+    <p class="mut" style="margin-top:0">Each tile is one mouth crop. The label is the mouth shape Claude saw; the red bar is how much the mouth moved since the last frame.</p>
+    <div id="sheet"><p class="mut">Frames appear here once you read a clip.</p></div>
+  </section>
+</div></main>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const vid=$('vid'),stage=$('stage'),box=$('box');
+let B={x:.3,y:.55,w:.4,h:.3},url=null,crops=[],T=null;
+
+/* header animation: cycling mouth shapes */
+const shapes={rest:[14,4],"M/B/P":[10,0],AA:[18,30],EE:[24,8],O:[8,26],"F/V":[16,3],OO:[5,14]};
+const order=["rest","M/B/P","AA","EE","O","F/V","OO","AA","rest"];
+function lips(name){const[w,o]=shapes[name]||shapes.rest,cx=200,cy=110,W=60+w*5,gap=o*1.6;
+  $('lu').setAttribute('d',`M${cx-W} ${cy}Q${cx-W/2} ${cy-38-gap/3} ${cx-10} ${cy-26-gap/3}Q${cx} ${cy-20-gap/3} ${cx+10} ${cy-26-gap/3}Q${cx+W/2} ${cy-38-gap/3} ${cx+W} ${cy}Q${cx} ${cy-6-gap/2} ${cx-W} ${cy}Z`);
+  $('ll').setAttribute('d',`M${cx-W} ${cy}Q${cx} ${cy+6+gap/2} ${cx+W} ${cy}Q${cx+W/2} ${cy+40+gap} ${cx} ${cy+42+gap}Q${cx-W/2} ${cy+40+gap} ${cx-W} ${cy}Z`);
+  $('gap').setAttribute('d',`M${cx-W+14} ${cy}Q${cx} ${cy-6-gap/2} ${cx+W-14} ${cy}Q${cx} ${cy+6+gap/2} ${cx-W+14} ${cy}Z`);
+  $('vis').textContent='viseme: '+name;}
+let k=0;lips('rest');
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches)setInterval(()=>lips(order[k++%order.length]),520);
+
+/* loading a clip */
+const drop=$('drop');
+['dragover','dragenter'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(e=>drop.addEventListener(e,()=>drop.classList.remove('over')));
+drop.addEventListener('drop',ev=>{ev.preventDefault();const f=ev.dataTransfer.files[0];if(f)load(f)});
+$('file').addEventListener('change',e=>{const f=e.target.files[0];if(f)load(f)});
+$('other').addEventListener('click',()=>$('file').click());
+function load(f){
+  if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);vid.src=url;
+  $('status').textContent='Loading clip…';
+  vid.onloadedmetadata=()=>{drop.style.display='none';stage.style.display='block';$('ctl').hidden=false;
+    $('ts').value=0;$('te').value=Math.min(1000,Math.round(6/vid.duration*1000));trim();drawBox();$('read').disabled=false;
+    $('status').textContent=`${f.name} · ${vid.duration.toFixed(1)} s · ${vid.videoWidth}×${vid.videoHeight}`;};
+  vid.onerror=()=>{$('status').textContent='This browser cannot play that video format. Try MP4 (H.264).'};
+}
+const t=v=>v/1000*(vid.duration||0);
+function trim(){let s=+$('ts').value,e=+$('te').value;if(e<=s+10){e=Math.min(1000,s+10);$('te').value=e}
+  $('sv').textContent=t(s).toFixed(1)+' s';$('ev').textContent=t(e).toFixed(1)+' s';}
+$('ts').addEventListener('input',()=>{trim();vid.currentTime=t(+$('ts').value)});
+$('te').addEventListener('input',()=>{trim();vid.currentTime=t(+$('te').value)});
+$('scrub').addEventListener('input',e=>{vid.currentTime=t(+e.target.value)});
+vid.addEventListener('timeupdate',()=>{if(vid.duration)$('scrub').value=vid.currentTime/vid.duration*1000;
+  if(!vid.paused&&vid.currentTime>=t(+$('te').value)){vid.pause()}});
+vid.addEventListener('pause',()=>$('play').textContent='Play');vid.addEventListener('play',()=>$('play').textContent='Pause');
+$('play').addEventListener('click',()=>{if(vid.paused){const s=t(+$('ts').value),e=t(+$('te').value);if(vid.currentTime<s||vid.currentTime>=e-.05)vid.currentTime=s;vid.play().catch(()=>{})}else vid.pause()});
+
+/* mouth box */
+function drawBox(){Object.assign(box.style,{left:B.x*100+'%',top:B.y*100+'%',width:B.w*100+'%',height:B.h*100+'%'})}
+let start=null;
+const pt=e=>{const r=stage.getBoundingClientRect();return{x:Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),y:Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))}};
+stage.addEventListener('pointerdown',e=>{start=pt(e);stage.setPointerCapture(e.pointerId)});
+stage.addEventListener('pointermove',e=>{if(!start)return;const p=pt(e);
+  const nb={x:Math.min(start.x,p.x),y:Math.min(start.y,p.y),w:Math.abs(p.x-start.x),h:Math.abs(p.y-start.y)};
+  if(nb.w>.03&&nb.h>.03){B=nb;drawBox()}});
+stage.addEventListener('pointerup',()=>start=null);
+stage.addEventListener('pointercancel',()=>start=null);
+
+/* frame grabbing */
+const seek=s=>new Promise(r=>{const d=()=>{vid.removeEventListener('seeked',d);r()};vid.addEventListener('seeked',d);vid.currentTime=s});
+async function grab(n){
+  vid.pause();const s=t(+$('ts').value),e=t(+$('te').value),W=vid.videoWidth,H=vid.videoHeight;
+  const sx=B.x*W,sy=B.y*H,sw=Math.max(8,B.w*W),sh=Math.max(8,B.h*H);
+  const cw=200,ch=Math.max(80,Math.min(260,Math.round(cw*sh/sw)));
+  const out=[];let prev=null;
+  const tiny=document.createElement('canvas');tiny.width=32;tiny.height=24;const tx=tiny.getContext('2d',{willReadFrequently:true});
+  let ctx=null;
+  for(let i=0;i<n;i++){
+    const at=s+(e-s)*(n===1?0:i/(n-1));await seek(Math.min(at,vid.duration-.01));
+    const c=document.createElement('canvas');c.width=cw;c.height=ch;c.getContext('2d').drawImage(vid,sx,sy,sw,sh,0,0,cw,ch);
+    tx.drawImage(c,0,0,32,24);const px=tx.getImageData(0,0,32,24).data;
+    let m=0;if(prev){for(let j=0;j<px.length;j+=4)m+=Math.abs(px[j]-prev[j])+Math.abs(px[j+1]-prev[j+1])+Math.abs(px[j+2]-prev[j+2]);m/=px.length*.75}
+    prev=px;out.push({c,m,at});
+    if(i===Math.floor(n/2)){const f=document.createElement('canvas');const sc=Math.min(1,640/W);f.width=W*sc;f.height=H*sc;
+      const fx=f.getContext('2d');fx.drawImage(vid,0,0,f.width,f.height);fx.strokeStyle='#ff3b30';fx.lineWidth=3;fx.strokeRect(sx*sc,sy*sc,sw*sc,sh*sc);ctx=f}
+    $('status').textContent=`Grabbing frames ${i+1}/${n}…`;
+  }
+  const mx=Math.max(...out.map(o=>o.m),1);out.forEach(o=>o.e=o.m/mx);
+  return{frames:out,ctx,span:e-s,cw,ch};
+}
+function render(frames,vis){
+  const sh=$('sheet');sh.innerHTML='';
+  frames.forEach((f,i)=>{const d=document.createElement('div');d.className='cell';
+    d.innerHTML=`<b>${i+1} · ${f.at.toFixed(2)}s</b><div class="v"></div><div class="e"><i style="width:${Math.round(f.e*100)}%"></i></div>`;
+    d.prepend(f.c);d.querySelector('.v').textContent=vis?.[i]||'';sh.append(d)});
+}
+function sheetBlob(frames,cw,ch){
+  const cols=frames.length>16?8:4,rows=Math.ceil(frames.length/cols),c=document.createElement('canvas');
+  c.width=cols*cw;c.height=rows*ch;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);
+  x.font='bold 18px sans-serif';
+  frames.forEach((f,i)=>{const X=(i%cols)*cw,Y=Math.floor(i/cols)*ch;x.drawImage(f.c,X,Y);
+    x.fillStyle='rgba(0,0,0,.6)';x.fillRect(X,Y,34,24);x.fillStyle='#fff';x.fillText(i+1,X+5,Y+18);
+    x.strokeStyle='#333';x.strokeRect(X,Y,cw,ch)});
+  return new Promise(r=>c.toBlob(r,'image/jpeg',.88));
+}
+const toBlob=c=>new Promise(r=>c.toBlob(r,'image/jpeg',.85));
+
+/* Claude */
+let sample=null,tts=null,last='';
+(async()=>{try{sample=await claude.use('sample')}catch{}
+  if(!sample)$('status').textContent='Claude is not available in this view, so frames can be grabbed but not read.';})();
+(async()=>{try{tts=await claude.use('tts')}catch{}
+  if(tts)tts.onState(({state})=>{$('speak').textContent=state==='speaking'?'Stop':'Say it out loud'})})();
+
+$('read').addEventListener('click',async()=>{
+  const btn=$('read');btn.disabled=true;$('say').className='wait';$('say').textContent='Reading…';$('alts').innerHTML='';$('why').textContent='';$('conf').style.width='0';$('confv').textContent='';$('speak').hidden=true;$('voice').hidden=true;
+  try{
+    const n=+$('nf').value,g=await grab(n);crops=g.frames;render(crops);
+    if(!sample){$('say').textContent='Claude is not available here';return}
+    const lim=await sample.limits().catch(()=>({}));
+    if(!lim.images){$('say').textContent='Image reading is not available here';return}
+    $('sheet').classList.add('scan');$('status').textContent='Claude is studying the mouth shapes…';
+    const imgs=[await toBlob(g.ctx),await sheetBlob(crops,g.cw,g.ch)];
+    const step=(g.span/(n-1)*1000).toFixed(0);
+    const prompt=`You are an expert forensic lip reader.
+Image 1: one full video frame for context; the red rectangle marks the speaker's mouth.
+Image 2: a contact sheet of ${n} consecutive crops of that mouth, numbered 1-${n}, read left to right then top to bottom. Frames are ${step} ms apart and cover ${g.span.toFixed(2)} seconds.
+Expected language: ${$('lang').value}.
+Viewer's context hint (may be empty, treat it only as a hint): "${$('hint').value.replace(/"/g,"'").slice(0,200)}"
+
+Track lip closure (M/B/P), lip-teeth contact (F/V), rounding (O/OO/W), spreading (EE), wide opening (AA), tongue-teeth (TH) and rest positions across the frames, group them into syllables and words, and give your best reading of what was said. Be honest about uncertainty.
+
+Reply with JSON only, exactly this shape:
+{"transcript":"best guess of the spoken words","confidence":0-100,"alternatives":["up to 3 other plausible readings"],"visemes":[${n} short labels, one per frame, such as "rest","M/B/P","F/V","O","OO","EE","AA","TH","L","open"],"reasoning":"one or two sentences on the key visual cues"}
+If no mouth is visible or nobody is speaking, use an empty transcript and say why in reasoning.`;
+    const r=await sample.json(prompt,{images:imgs,modelTier:'complex'});
+    show(r);
+  }catch(err){
+    $('say').className='wait';
+    $('say').textContent=err?.code==='rate_limited'?'Too many reads right now. Wait a minute and try again.':err?.code==='not_granted'?'Claude access was turned off for this page.':'Could not read this one.';
+    $('status').textContent=err?.message||'';
+  }finally{btn.disabled=false;$('sheet').classList.remove('scan')}
+});
+function show(r){
+  r=r||{};const tx=String(r.transcript||'').trim();last=tx;
+  $('say').className=tx?'':'wait';$('say').textContent=tx?'“'+tx+'”':'No words found';
+  const c=Math.max(0,Math.min(100,+r.confidence||0));$('conf').style.width=c+'%';$('confv').textContent=`Confidence ${c}%`;
+  const a=$('alts');a.innerHTML='';
+  (Array.isArray(r.alternatives)?r.alternatives:[]).slice(0,3).forEach(s=>{const b=document.createElement('button');b.textContent=String(s);b.title='Say this one';b.addEventListener('click',()=>say(String(s)));a.append(b)});
+  $('why').textContent=String(r.reasoning||'');
+  render(crops,Array.isArray(r.visemes)?r.visemes.map(String):[]);
+  const seq=(r.visemes||[]).map(String).filter(v=>shapes[v]);
+  $('status').textContent='Done. Try a tighter box or a shorter trim if it looks off.';
+  if(tts&&tx){$('speak').hidden=false;$('voice').hidden=false}
+}
+function say(s){if(!tts||!s)return;tts.speak(s,{voice:$('voice').value||undefined}).catch(()=>{})}
+$('speak').addEventListener('click',()=>{if($('speak').textContent==='Stop'){tts?.stop();return}say(last)});
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#lang,#hint,#nf').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
