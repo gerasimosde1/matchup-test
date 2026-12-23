@@ -1486,7 +1486,7 @@ const NT={
 };
 /* the 5 switches a player sees, in this order */
 const TOPICS=[["approve","Οι αγώνες μου","Εγκρίσεις, πότε βρέθηκαν οι 4, κράτηση και αλλαγές γηπέδου","My matches","Approvals, when all 4 are found, booking and court changes"],
- ["spot","Νέοι αγώνες στο επίπεδό μου","Το πολύ μία φορά τη μέρα","New matches at my level","At most once a day"],
+ ["spot","Νέοι αγώνες στο επίπεδό μου","Κάθε φορά που ανοίγει αγώνας που σου ταιριάζει","New matches at my level","Every time a match that suits you opens"],
  ["result","Αποτελέσματα και επίπεδο","Σκορ για επιβεβαίωση και το νέο σου επίπεδο","Results and level","Scores to confirm and your new level"],
  ["remind","Υπενθύμιση πριν από τον αγώνα","2 ώρες πριν από την έναρξη","Match reminder","2 hours before"],
  ["tour","Τουρνουά","Νέα τουρνουά, κλήρωση και αποτελέσματα","Tournaments","New tournaments, draws and results"]];
@@ -1544,10 +1544,10 @@ function pushPreview(n){
  requestAnimationFrame(()=>el.classList.add("on"));clearTimeout(pvT);pvT=setTimeout(()=>el.classList.remove("on"),5200);
 }
 function note(to,k,v){const n={id:"n"+Date.now()+Math.random().toString(36).slice(2,6),to,k,v:v||{},date:today(),at:nowHM()};S.notes.unshift(n);pushPreview(n)}
-/* one "new match at your level" per player per day */
+/* every match that opens notifies every player it suits, no daily limit */
 function spotNote(g){
- live();(S.spotSent=S.spotSent||{});
- S.players.forEach(p=>{if(g.players.includes(p.id)||!fits(p,g)||!sexOk(p,g)||left(g)<=0)return;const k=p.id+today();if(S.spotSent[k])return;S.spotSent[k]=1;note(p.id,"spot_new",nG(g))});
+ live();
+ S.players.forEach(p=>{if(g.players.includes(p.id)||!fits(p,g)||!sexOk(p,g)||left(g)<=0)return;note(p.id,"spot_new",nG(g))});
 }
 /* every game is a normal-set match; its title comes from the level range */
 const gTitle=g=>(g.max-g.min>=6?"Ανοιχτό επίπεδο":`Αγώνας κατηγορίας ${band((g.min+g.max)/2)}`)+(g.sex?` · ${GSEX[g.sex]}`:"");
