@@ -764,13 +764,13 @@ nav.tabs a.on svg{animation:tabpop .4s var(--ease)}
 .pushpv{position:fixed;left:50%;top:10px;z-index:40;width:min(94vw,400px);display:grid;grid-template-columns:38px minmax(0,1fr);gap:12px;align-items:start;text-align:left;white-space:normal;font-weight:400;padding:12px 14px;border-radius:20px;border:1px solid rgba(255,255,255,.12);background:rgba(30,40,60,.86);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);color:var(--ink);box-shadow:0 14px 40px rgba(0,0,0,.45);transform:translate(-50%,-130%);opacity:0;transition:transform .45s cubic-bezier(.2,1.2,.4,1),opacity .25s;pointer-events:none}
 .pushpv.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}
 .pushpv img{border-radius:9px}.pvb{display:block;min-width:0}.pvh{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}.pvh b{font-weight:700;letter-spacing:.02em;text-transform:uppercase;font-size:11.5px}
-.pvt{display:block;margin-top:2px;font-size:14.5px;font-weight:700}.pvx{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13.5px;line-height:1.4;color:#d5dbe5}
+.pvt{display:block;margin-top:2px;font-size:14.5px;font-weight:700}.pvx{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;font-size:13.5px;line-height:1.4;color:#d5dbe5}
 @media (prefers-reduced-motion:reduce){.pushpv{transition:opacity .2s}}
 .nh{display:flex;align-items:baseline;gap:8px}
-.nh b{font-size:14.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nh b{font-size:14.5px;font-weight:700;line-height:1.3;min-width:0}
 .nh time{margin-left:auto;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums;flex:none}
 .nst{flex:none;font-size:11px;font-weight:800;color:var(--nc);border:1px solid color-mix(in srgb,var(--nc) 45%,transparent);border-radius:6px;padding:0 5px;line-height:1.5}
-.nb p{margin:2px 0 0;font-size:13.5px;line-height:1.45;color:var(--mut);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.nb p{margin:2px 0 0;font-size:13.5px;line-height:1.45;color:var(--mut);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .nt.new .nh b{color:var(--ink)}
 .nt.new::before{content:"";position:absolute;left:-16px;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;background:var(--acc)}
 .nt:not(.new) .nh b{color:#d5dbe5}
@@ -1474,7 +1474,7 @@ const NT={
  t_bye:["tour","tour",1,"tour","","Βγήκε η κλήρωση","{tour}. Η ομάδα σου περνά απευθείας στον επόμενο γύρο.","The draw is out","{tour}. Your team goes straight to the next round."],
  t_nodraw:["tour","no",1,"tour","","Η ομάδα σου δεν μπήκε στο τουρνουά","{tour}. Η κλήρωση έγινε και δεν άνοιξε θέση από την αναμονή.","Your team didn't get in","{tour}. The draw is done and no place opened from the waiting list."],
  t_score:["tour","res",1,"tour","","Μπήκε το σκορ του αγώνα σου","{tour}, {round}. {a} – {b}: {score}.","Your match score is in","{tour}, {round}. {a} – {b}: {score}."],
- t_groups:["tour","tour",1,"tour","","Η ομάδα σου δεν πέρασε από τον όμιλο","{tour}. Ευχαριστούμε για τη συμμετοχή!","Your team didn't get out of the group","{tour}. Thanks for taking part!"],
+ t_groups:["tour","tour",1,"tour","","Δεν περάσατε από τον όμιλο","{tour}. Ευχαριστούμε για τη συμμετοχή!","You didn't get out of the group","{tour}. Thanks for taking part!"],
  t_win:["tour","tour",1,"tour","","Το τουρνουά ολοκληρώθηκε","{tour}. Νικητές: {team}. Συγχαρητήρια!","The tournament is over","{tour}. Winners: {team}. Congratulations!"],
  t_cancel:["tour","no",1,"tour","","Το τουρνουά ακυρώθηκε","{tour}. Το ακύρωσε ο σύλλογος.","Tournament cancelled","{tour}. The club cancelled it."],
  /* the manager's phone */
