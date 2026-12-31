@@ -1733,7 +1733,7 @@
   </head>
   <body>
     <div id="app"></div>
-    <script src="net.js?v=2"></script>
+    <script src="net.js?v=3"></script>
     <script src="quiz.js?v=2"></script>
     <script src="sound.js"></script>
     <script src="party.js?v=1"></script>
@@ -7569,7 +7569,6 @@
             [p, f] = D(""),
             [d, u] = D(null),
             h = dt(t.pub.players),
-            m = h.filter(([b, k]) => !famOf({ id: b, ...k })),
             g = (b) => famJoin(b, e).catch(() => {});
           G(() => {
             t.isHost && !i && !h.length && g(HOST_FAM);
@@ -7644,30 +7643,6 @@
                     y = t.pub.players?.[k]?.uid;
                   return o("button", { class: y ? "used" : "", onClick: () => (y ? u(k) : g(b)), children: [o(j, { id: b.avatar }), o("span", { children: [e === "it" ? b.lat : b.name, y && o("small", { children: a("inUse") })] })] }, b.id);
                 }),
-              }),
-              o("div", {
-                class: "names",
-                children: m.map(([b, k]) =>
-                  o(
-                    "button",
-                    {
-                      class: k.uid ? "used" : "",
-                      onClick: () => (k.uid ? u(b) : l({ id: b })),
-                      children: [
-                        k.avatar && o(j, { id: k.avatar }),
-                        o("span", {
-                          children: [o(O, { p: k }), k.uid && o("small", { children: a("inUse") })],
-                        }),
-                      ],
-                    },
-                    b,
-                  ),
-                ),
-              }),
-              o("button", {
-                class: "btn white",
-                onClick: () => c(!0),
-                children: a("notListed"),
               }),
               o(on, { lang: e, setLang: n }),
               d &&
@@ -7972,13 +7947,6 @@
                           }),
                           o("h3", { children: l("language") }),
                           o(on, { lang: i, setLang: a }),
-                          o(U, {
-                            kind: "white",
-                            onClick: () => {
-                              (f(!0), h());
-                            },
-                            children: l("changeAvatar"),
-                          }),
                           o(U, {
                             kind: "white",
                             onClick: () => c("qr"),

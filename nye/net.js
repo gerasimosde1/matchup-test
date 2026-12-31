@@ -32,7 +32,11 @@ window.FlouriNet = function () {
   const S = { ready: isHost, connected: false, uid, isHost, hostKnown: isHost, returning: isHost ? null : returning || null, pub: {}, error: null };
   if (returning) history.replaceState(null, "", "#" + invited);
   let V = { pub: {} };
-  if (isHost) { try { V = JSON.parse(store.get("state." + room)) || V; } catch {} V.pub ||= {}; }
+  if (isHost) { try { V = JSON.parse(store.get("state." + room)) || V; } catch {} V.pub ||= {};
+    // Raise this number to start the party over: everyone is signed out once, coins and games cleared.
+    const RESET = 2;
+    if (V.reset !== RESET) { V = { pub: {}, reset: RESET }; store.set("state." + room, JSON.stringify(V)); }
+  }
 
   const views = new Set(), secretViews = new Set();
   const at = (path) => path.split("/").reduce((o, k) => o?.[k], V);
@@ -180,6 +184,7 @@ window.FlouriNet = function () {
     if (p[0] === "inputs") return p.length === 3 && g?.rk === p[1] && g.open === true;
     if (p[0] !== "pub") return false;
     if (p[1] === "done" || p[1] === "live") return p.length === 4 && g?.rk === p[2] && g.open === true;
+    if (!/^kfamily(0[1-9]|1[0-3])$/.test(p[2])) return false; // only the thirteen on the list
     if (p[1] === "online") return p.length === 3;
     if (p[1] === "players") return (p.length === 3 && typeof value?.name === "string") || (p.length === 4 && p[3] === "uid" && value == null && !!V.pub.players?.[p[2]]);
     return false;
