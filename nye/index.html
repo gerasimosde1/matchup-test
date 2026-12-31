@@ -1729,7 +1729,7 @@
         }
       }
     </style>
-    <link rel="stylesheet" href="party.css?v=1" />
+    <link rel="stylesheet" href="party.css?v=2" />
   </head>
   <body>
     <div id="app"></div>
@@ -3010,7 +3010,30 @@
             ],
           },
           $n = Object.keys(Qe);
+        // Tonight's company: fixed id, name, Latin name, how you greet them. Faces are av/p1.webp ... in this order.
+        var FAM = [
+            ["Μαριολένη", "Marioleni"],
+            ["Γεωργία", "Georgia"],
+            ["Γεράσιμος", "Gerasimos", "Γεράσιμε"],
+            ["Gioia", "Gioia"],
+            ["Δήμητρα", "Dimitra"],
+            ["Γρηγόρης", "Grigoris", "Γρηγόρη"],
+            ["Σάββας", "Savvas", "Σάββα"],
+            ["Κωνσταντίνα", "Konstantina"],
+            ["Μιχάλης", "Michalis", "Μιχάλη"],
+            ["Τασούλα", "Tasoula"],
+            ["Κική", "Kiki"],
+            ["Βασίλης", "Vasilis", "Βασίλη"],
+            ["Νίκος", "Nikos", "Νίκο"],
+          ].map(([t, e, n], i) => ({ id: "kfamily" + String(i + 1).padStart(2, "0"), name: t, lat: e, voc: n || t, avatar: "p" + (i + 1) })),
+          HOST_FAM = FAM[2],
+          plain = (t) => (t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(),
+          famOf = (t) => t && FAM.find((e) => e.id === t.id || plain(e.name) === plain(t.name) || plain(e.lat) === plain(t.name)),
+          // Someone who already typed their own name keeps that player, with its coins.
+          famSeat = (t) => (C.pub.players?.[t.id] ? t.id : dt(C.pub.players).find(([e, n]) => famOf({ id: e, ...n }) === t)?.[0] || t.id),
+          famJoin = (t, e) => Ye(famSeat(t), { name: t.name, lat: t.lat, avatar: t.avatar, fam: 1, lang: e });
         function j({ id: t, size: e, cls: n = "" }) {
+          if (/^p\d+$/.test(t)) return o("img", { class: "av " + n, src: `av/${t}.webp`, alt: "", style: e && { width: e, height: e }, draggable: !1 });
           let [i, a] = Qe[t] || Qe.rodi;
           return o("svg", {
             class: "av " + n,
@@ -7545,7 +7568,12 @@
             [s, c] = D(!1),
             [p, f] = D(""),
             [d, u] = D(null),
-            h = dt(t.pub.players);
+            h = dt(t.pub.players),
+            m = h.filter(([b, k]) => !famOf({ id: b, ...k })),
+            g = (b) => famJoin(b, e).catch(() => {});
+          G(() => {
+            t.isHost && !i && !h.length && g(HOST_FAM);
+          }, []);
           if (r) {
             let b = r.id && t.pub.players?.[r.id],
               k = b || r;
@@ -7559,11 +7587,12 @@
               onSave: (y) => Ye(r.id || Pt(), b ? { avatar: y, lang: e } : { name: r.name, avatar: y, lang: e }),
             });
           }
-          if (s || !h.length) {
+          if (s) {
             let b = p.trim().replace(/\s+/g, " "),
-              k = h.find(([, N]) => N.name.toLowerCase() === b.toLowerCase()),
+              z = b && famOf({ name: b }),
+              k = z ? [famSeat(z), t.pub.players?.[famSeat(z)] || {}] : h.find(([, N]) => N.name.toLowerCase() === b.toLowerCase()),
               y = (N) => {
-                (N.preventDefault(), b && (k ? (k[1].uid ? u(k[0]) : l({ id: k[0] })) : l({ name: b })));
+                (N.preventDefault(), b && (k ? (k[1].uid ? u(k[0]) : z ? g(z) : l({ id: k[0] })) : l({ name: b })));
               };
             return o("main", {
               class: "form",
@@ -7588,8 +7617,7 @@
                     }),
                   ],
                 }),
-                h.length > 0 &&
-                  o("button", {
+                o("button", {
                     class: "btn plain",
                     onClick: () => c(!1),
                     children: a("back"),
@@ -7597,7 +7625,8 @@
                 d &&
                   o(Io, {
                     onYes: () => {
-                      (l({ id: d }), u(null));
+                      let b = famOf({ id: d, ...t.pub.players?.[d] });
+                      (b ? g(b) : l({ id: d }), u(null));
                     },
                     onNo: () => u(null),
                   }),
@@ -7609,8 +7638,16 @@
             children: [
               o("h1", { children: a("yourName") }),
               o("div", {
+                class: "faces family",
+                children: FAM.map((b) => {
+                  let k = famSeat(b),
+                    y = t.pub.players?.[k]?.uid;
+                  return o("button", { class: y ? "used" : "", onClick: () => (y ? u(k) : g(b)), children: [o(j, { id: b.avatar }), o("span", { children: [e === "it" ? b.lat : b.name, y && o("small", { children: a("inUse") })] })] }, b.id);
+                }),
+              }),
+              o("div", {
                 class: "names",
-                children: h.map(([b, k]) =>
+                children: m.map(([b, k]) =>
                   o(
                     "button",
                     {
@@ -7636,7 +7673,8 @@
               d &&
                 o(Io, {
                   onYes: () => {
-                    (l({ id: d }), u(null));
+                    let b = famOf({ id: d, ...t.pub.players?.[d] });
+                    (b ? g(b) : l({ id: d }), u(null));
                   },
                   onNo: () => u(null),
                 }),
@@ -7686,7 +7724,7 @@
               o("p", { children: s("pickAvatar") }),
               o("div", {
                 class: "grid",
-                children: $n.map((u) =>
+                children: [...(famOf(S(n)) ? [famOf(S(n)).avatar] : []), ...$n].map((u) =>
                   o(
                     "button",
                     {
@@ -7852,6 +7890,10 @@
               let k = new ResizeObserver(() => document.body.style.setProperty("--dock", b.offsetHeight + "px"));
               return (k.observe(b), () => k.disconnect());
             }, [t.isHost, p]),
+            G(() => {
+              let b = !n.fam && famOf({ id: e, ...n });
+              b && Ie({ avatar: b.avatar, fam: 1 }).catch(() => {});
+            }, []),
             G(() => {
               t.isHost && d?.phase === "play" && !["fast", "midnight"].includes(d.id) && SND.play("question");
             }, [d?.rk]),
@@ -8066,7 +8108,8 @@
         var Ma = ({ p: t }) => {
           let e = Z(),
             [n, i] = e("hello").split("{n}");
-          return o(R, { children: [n, o(O, { p: t }), i] });
+          let a = rt(st) === "el" && famOf(t);
+          return o(R, { children: [n, a ? a.voc : o(O, { p: t }), i] });
         };
         function Na({ g: t, id: e }) {
           let n = Z(),

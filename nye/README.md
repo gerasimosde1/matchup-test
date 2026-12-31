@@ -11,3 +11,4 @@ Seven games: quiz, closest number (trivia), most likely to, hot seat, impostor, 
 - `index.html`: the game itself, recovered from the built prototype.
 - `party.css`, `party.js`: the look (night sky, fireworks, posters, podium, reactions).
 - `font4.woff2`, `font5.woff2`: Dela Gothic One (SIL Open Font License), headings.
+- `av/`: the faces of the company, in the order of `FAM` in `index.html`.

@@ -143,3 +143,16 @@ h2 { font-size: 1.12rem; }
 .stage { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 .hosting .stage, .hosting:has(.lobby) .stage, .hosting:has(.gone) .stage { padding-bottom: calc(var(--dock, 180px) + 84px); }
 @media (prefers-reduced-motion: reduce) { .flying { opacity: 0.95; } .btn.gold:after { display: none; } }
+
+/* who are you: tonight's faces */
+.form:has(.family) { padding-inline: 16px; gap: 14px; }
+.form:has(.family) h1 { font-size: 1.4rem; }
+.family { gap: 9px; }
+.family button { padding: 9px 2px 8px; border-radius: 20px; font-size: clamp(0.76rem, 4.1vw, 0.95rem); gap: 4px; }
+.family .av { width: min(74px, 100%); }
+.family button:last-child:nth-child(3n + 1) { grid-column: 2; }
+.family button:active { transform: scale(0.95); }
+.family .used { opacity: 0.55; }
+.family small { display: block; font-size: 0.72rem; font-weight: 550; margin-top: 2px; }
+.names:empty { display: none; }
+img.av { object-fit: cover; display: block; background: #fff2; }
