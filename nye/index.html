@@ -444,6 +444,44 @@
         --e: #b86f00;
         grid-column: 1 / -1;
       }
+      .gone {
+        grid-column: 1 / -1;
+        order: -1;
+      }
+      .gone button {
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        min-height: 44px;
+        padding: 4px 12px;
+        border-radius: 12px;
+        background: var(--blush);
+        color: var(--wine);
+        font-size: 0.9rem;
+        font-weight: 650;
+        text-align: left;
+      }
+      .gone span {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .gone b {
+        flex: none;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      .hosting:has(.gone) .stage {
+        padding-bottom: 240px;
+      }
+      .btn.small.back {
+        grid-column: 2 / -1;
+        justify-self: start;
+        background: var(--gold);
+      }
       .film {
         position: fixed;
         inset: 0;
@@ -1647,7 +1685,7 @@
   </head>
   <body>
     <div id="app"></div>
-    <script src="net.js"></script>
+    <script src="net.js?v=2"></script>
     <script src="quiz.js"></script>
     <script>
       
@@ -2749,6 +2787,9 @@
           skipFilm: ["Παράλειψη για όλους", "Salta per tutti"],
           playFilm: ["Βίντεο 2027 σε όλους", "Video 2027 per tutti"],
           ranking: ["Κατάταξη", "Classifica"],
+          bringBack: ["Φέρε πίσω", "Fai rientrare"],
+          cameOut: ["Εκτός: {n}", "Fuori: {n}"],
+          backHelp: ["Με αυτόν τον κωδικό μπαίνει κατευθείαν, με το ίδιο όνομα και τα ίδια φλουριά.", "Con questo codice rientra subito, con lo stesso nome e le stesse monete."],
           shareLink: ["Στείλε τον σύνδεσμο", "Invia il link"],
           scan: ["Σκάναρε με την κάμερα του κινητού", "Inquadra con la fotocamera"],
           replay: ["Ξαναδές την πτήση", "Rivedi il volo"],
@@ -4454,9 +4495,9 @@
         var mt = (t, e = 10) => (t?.name.length > e ? " long" : ""),
           co = (t, e) => (t ? (e === "it" ? t.lat || Li(t.name) : t.name) : "?");
         var pe = NET.link;
-        function fo({ cls: t = "" }) {
+        function fo({ cls: t = "", url: l = pe() }) {
           let e = ro(0, "M");
-          (e.addData(pe()), e.make());
+          (e.addData(l), e.make());
           let n = e.getModuleCount(),
             i = "";
           for (let a = 0; a < n; a++) for (let r = 0; r < n; r++) e.isDark(a, r) && (i += `M${r} ${a}h1v1h-1z`);
@@ -4464,7 +4505,7 @@
             class: "qr " + t,
             viewBox: `-3 -3 ${n + 6} ${n + 6}`,
             role: "img",
-            "aria-label": pe(),
+            "aria-label": l,
             "shape-rendering": "crispEdges",
             children: [
               o("path", {
@@ -6960,7 +7001,13 @@
             let b = setTimeout(() => Fe().catch(console.error), 2500);
             return () => clearTimeout(b);
           }, [u, a?.rk]);
-          let h = () => i(null);
+          let h = () => i(null),
+            gone = dt(t.pub.players)
+              .filter(([b, k]) => k.avatar && b !== ht() && !(k.uid && Nt(b)))
+              .map(([b, k]) => ({ id: b, ...k }));
+          G(() => {
+            n?.id && !gone.some((b) => b.id === n.id) && h(); // they are back: put the code away
+          }, [n?.id, gone.length]);
           return o("aside", {
             class: "dock",
             "aria-label": e("host"),
@@ -7018,7 +7065,16 @@
                   ],
                 }),
               a?.phase === "final" && o(U, { onClick: tn, children: e("toLobby") }),
-              n === "players" && o(da, { s: t, onClose: h, onInvite: () => i("qr") }),
+              gone.length > 0 &&
+                o("div", {
+                  class: "gone",
+                  children: o("button", {
+                    onClick: () => i(gone.length === 1 ? { id: gone[0].id } : "players"),
+                    children: [o("span", { children: e("cameOut", { n: gone.map((b) => co(b, p ? "it" : "el")).join(", ") }) }), o("b", { children: e("bringBack") })],
+                  }),
+                }),
+              n?.id && o(nn, { onClose: h, id: n.id }),
+              n === "players" && o(da, { s: t, onClose: h, onInvite: () => i("qr"), onBack: (b) => i({ id: b }) }),
               n === "qr" && o(nn, { onClose: h }),
             ],
           });
@@ -7069,7 +7125,7 @@
             ],
           });
         }
-        function da({ s: t, onClose: e, onInvite: n }) {
+        function da({ s: t, onClose: e, onInvite: n, onBack: c }) {
           let i = Z(),
             [a, r] = D("");
           return o(wt, {
@@ -7098,6 +7154,7 @@
                           onClick: () => So(l),
                           children: i("remove"),
                         }),
+                      s.avatar && l !== ht() && !(s.uid && Nt(l)) && o(U, { kind: "small back", onClick: () => c(l), children: i("bringBack") }),
                       ],
                     },
                     l,
@@ -7148,7 +7205,8 @@
             r = (p) => {
               (ma(p), a(p), ht() && Ie({ lang: p }).catch(() => {}));
             },
-            [l, s] = D(n || !i),
+            [l, s] = D(!C.returning && (n || !i)),
+            u = t.pub.players?.[ht()]?.lang,
             c = (p) => {
               (r(p), s(!1));
             };
@@ -7156,13 +7214,16 @@
             G(() => {
               document.documentElement.lang = i || "el";
             }, [i]),
+            G(() => {
+              !i && !l && u && (ma(u), a(u));
+            }, [i, l, u]),
             o(st.Provider, {
               value: i || "el",
               children: [
                 t.ready && !t.connected && o(ga, {}),
                 l
                   ? o(va, { lang: i || ha(), onStart: c })
-                  : !t.ready || !t.hostKnown
+                  : !t.ready || !t.hostKnown || t.returning
                     ? o(ba, { error: t.error })
                     : e && !t.isHost
                       ? o(wa, {})
@@ -7705,24 +7766,27 @@
                 })
           );
         }
-        function nn({ onClose: t }) {
-          let e = Z();
+        // Without an id: the invitation for everyone. With a player's id: their own way back in.
+        function nn({ onClose: t, id: r }) {
+          let e = Z(),
+            i = pe(r),
+            a = rt(st);
           return o(wt, {
-            title: e("invite"),
+            title: r ? e("bringBack") + ": " + co(S(r), a) : e("invite"),
             onClose: t,
             children: [
-              o(fo, {}),
-              o("p", { class: "mid", children: e("scan") }),
+              o(fo, { url: i }),
+              o("p", { class: "mid", children: e(r ? "backHelp" : "scan") }),
               o(U, {
                 kind: "white",
                 onClick: async () => {
                   if (navigator.share)
                     try {
-                      return await navigator.share({ title: "Φλουρί 2027", url: pe() });
+                      return await navigator.share({ title: "Φλουρί 2027", url: i });
                     } catch (n) {
                       if (n.name === "AbortError") return;
                     }
-                  await navigator.clipboard.writeText(pe());
+                  await navigator.clipboard.writeText(i);
                 },
                 children: e("shareLink"),
               }),

@@ -17,7 +17,8 @@ window.FlouriNet = function () {
   const clone = (v) => (v == null ? null : JSON.parse(JSON.stringify(v)));
 
   // ---- who am I: opening the plain page hosts a party, opening an invite link joins one
-  const invited = /^#([a-z0-9]{12,40})$/.exec(location.hash)?.[1];
+  // (a link that also names a player, #room-player, puts that person straight back in their place)
+  const [, invited, returning] = /^#([a-z0-9]{12,40})(?:-(k[a-z0-9]{6,30}))?$/.exec(location.hash) || [];
   let mine = null;
   try { mine = JSON.parse(store.get("host")); } catch {}
   if (mine && Date.now() - mine.at > 4 * 864e5) mine = null;
@@ -28,7 +29,8 @@ window.FlouriNet = function () {
   if (!uid) store.set("uid", (uid = "u" + rand(12)));
   const inst = { id: rand(8), at: Date.now() };
 
-  const S = { ready: isHost, connected: false, uid, isHost, hostKnown: isHost, pub: {}, error: null };
+  const S = { ready: isHost, connected: false, uid, isHost, hostKnown: isHost, returning: isHost ? null : returning || null, pub: {}, error: null };
+  if (returning) history.replaceState(null, "", "#" + invited);
   let V = { pub: {} };
   if (isHost) { try { V = JSON.parse(store.get("state." + room)) || V; } catch {} V.pub ||= {}; }
 
@@ -229,12 +231,21 @@ window.FlouriNet = function () {
     if (msg.t === "s") {
       if (known?.id !== msg.i.id || msg.seq >= have) {
         known = msg.i; have = msg.seq; V = { pub: msg.pub || {}, secret: msg.secret };
-        S.ready = S.hostKnown = true; changed();
+        S.ready = S.hostKnown = true; comeBack(); changed();
       }
     } else if (known?.id !== msg.i.id || (msg.t === "b" ? msg.seq > have : msg.seq > have + 1)) hello();
     else if (msg.t === "p" && msg.seq === have + 1) { have = msg.seq; msg.ps.forEach(apply); if (msg.ps.length) changed(); }
     if (msg.t === "p") msg.ok.forEach((id) => settle(id));
     check();
+  }
+  let coming = false;
+  function comeBack() {
+    const id = S.returning, done = () => { S.returning = null; coming = false; views.forEach((f) => f()); };
+    if (!id || coming) return;
+    const p = V.pub.players?.[id];
+    if (!p?.avatar || p.uid === uid) { S.returning = null; return; }
+    coming = true;
+    claim(id, {}).then(done, done); // if it fails, they simply see the list of names
   }
   function settle(id, bad) {
     const w = waiting.get(id);
@@ -310,6 +321,6 @@ window.FlouriNet = function () {
       if (isHost) return clone(at(`inputs/${rk}/${me()}`));
       try { const [r, v] = JSON.parse(store.get("answer")); return r === rk ? v : null; } catch { return null; }
     },
-    link: () => location.origin + location.pathname.replace(/index\.html$/, "") + "#" + room,
+    link: (id) => location.origin + location.pathname.replace(/index\.html$/, "") + "#" + room + (typeof id === "string" ? "-" + id : ""),
   };
 };
