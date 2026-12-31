@@ -1729,12 +1729,13 @@
         }
       }
     </style>
-    <link rel="stylesheet" href="party.css?v=4" />
+    <link rel="stylesheet" href="party.css?v=5" />
   </head>
   <body>
     <div id="app"></div>
     <script src="net.js?v=5"></script>
     <script src="quiz.js?v=3"></script>
+    <script src="more.js?v=1"></script>
     <script src="sound.js"></script>
     <script src="party.js?v=1"></script>
     <script>
@@ -5637,6 +5638,8 @@
             r = t.filter((l) => (e[l.id] || 0) === a);
           return { seat: r[Math.floor(Math.random() * r.length)].id };
         }
+        var MORE = window.FLOURI_MORE;
+        Object.assign($e, MORE.hot);
         function Ii(t, e) {
           let n = t[e.seat],
             i = {},
@@ -5743,7 +5746,11 @@
           },
           minPlayers: 3,
           rounds: (t) => [Math.ceil(t / 2), t, t * 2],
-          pool: () => Object.keys($e),
+          // The new questions first; the earlier ones only when these run out.
+          pool: () => {
+            let t = Object.keys(MORE.hot);
+            return t.some((e) => !C.pub.used?.hotseat?.[e]) ? t : Object.keys($e);
+          },
           ready: (t, e) => !!e[t.seat],
           setup: Yi,
           score: Ii,
@@ -6805,11 +6812,320 @@
           score: quizScore,
           Phone: QuizPhone,
         };
+        // Four games about each other. Answers can change until the host asks for the results.
+        var MT = {
+            sent: ["Στάλθηκε! Μπορείς ακόμα να αλλάξεις.", "Inviata! Puoi ancora cambiare."],
+            failed: ["Δεν στάλθηκε. Πάτησε ξανά.", "Non inviato. Tocca di nuovo."],
+            gone: ["Κάποιος έφυγε. Πάμε στον επόμενο γύρο.", "Qualcuno è uscito. Passiamo al prossimo turno."],
+            out: ["Δεν απάντησες.", "Non hai risposto."],
+            writeHow: ["Γράψε την αλήθεια ή κάτι που θα τους μπερδέψει.", "Scrivi la verità, o qualcosa che confonda tutti."],
+            writePh: ["Η απάντησή σου", "La tua risposta"],
+            write: ["Στείλε", "Invia"],
+            rewrite: ["Άλλαξέ την", "Cambiala"],
+            whoWrote: ["Ποιος το έγραψε;", "Chi l’ha scritto?"],
+            mine: ["Δικό σου είναι! Ψήφισε κάποιον άλλον, να μη σε καταλάβουν.", "È tuo! Vota un’altra persona, così non ti scoprono."],
+            wroteIt: ["Το έγραψε", "L’ha scritto"],
+            found: ["Το βρήκες!", "Hai indovinato!"],
+            missed: ["Δεν το βρήκες αυτή τη φορά.", "Stavolta non hai indovinato."],
+            fooled: ["Μπέρδεψες κόσμο!", "Hai ingannato qualcuno!"],
+            caught: ["Σε κατάλαβαν όλοι!", "Ti hanno scoperto tutti!"],
+            who: ["Ποιος από τους δύο", "Chi dei due"],
+            majority: ["Ψήφισες όπως οι περισσότεροι.", "Hai votato come la maggioranza."],
+            minority: ["Οι περισσότεροι ψήφισαν αλλιώς.", "La maggioranza ha votato diversamente."],
+            tie: ["Ισοπαλία! Φλουριά σε όλους όσοι ψήφισαν.", "Pareggio! Monete a chi ha votato."],
+            selfRate: ["Βάλε βαθμό στον εαυτό σου. Οι άλλοι μαντεύουν!", "Datti un voto. Gli altri provano a indovinare!"],
+            guessRate: ["Τι βαθμό θα βάλει στον εαυτό του αυτό το άτομο;", "Che voto si darà questa persona?"],
+            on: ["Στο θερμόμετρο", "Sul termometro"],
+            exact: ["Ακριβώς!", "Esatto!"],
+            close: ["Πολύ κοντά!", "Ci sei quasi!"],
+            known: ["Σε ξέρουν καλά!", "Ti conoscono bene!"],
+            unknown: ["Κανείς δεν το βρήκε ακριβώς.", "Nessuno ha indovinato di preciso."],
+            secretly: ["Απάντησε την αλήθεια. Δεν θα φανεί ποιος είπε τι.", "Rispondi la verità. Nessuno vedrà chi ha detto cosa."],
+            did: ["Το έχω κάνει", "L’ho fatto"],
+            didnt: ["Ποτέ!", "Mai!"],
+            howMany: ["Πόσοι εδώ το έχουν κάνει;", "Quanti qui l’hanno fatto?"],
+            both: ["Απάντησε και στα δύο.", "Rispondi a tutte e due."],
+            haveDone: ["το έχουν κάνει!", "l’hanno fatto!"],
+            hasDone: ["το έχει κάνει!", "l’ha fatto!"],
+            of: ["από", "su"],
+          },
+          MH = ({ f: t, children: e }) => o("p", { class: "hint one" + (t ? " bad" : ""), role: "status", children: e }),
+          who = (t) => o(j, { id: t.avatar }, t.id);
+
+        // 1. Who wrote it? Everyone writes once, then every text is a round.
+        function AuthorWrite({ game: t }) {
+          let e = W(),
+            n = (c) => MT[c][e],
+            { value: i, failed: a, send: r } = ct(t),
+            [l, s] = D("");
+          G(() => {
+            i && s((c) => c || i);
+          }, [i]);
+          let c = l.trim().replace(/\s+/g, " ");
+          return o("section", {
+            class: "author",
+            children: [
+              o("h1", { class: "ask", children: MORE.author[t.qn][e] }),
+              o(MH, { f: a, children: n(a ? "failed" : i && i === c ? "sent" : "writeHow") }),
+              o("form", {
+                onSubmit: (p) => {
+                  (p.preventDefault(), c && t.open && (document.activeElement?.blur(), r(c)));
+                },
+                children: [
+                  o("textarea", { rows: 3, maxLength: 90, value: l, placeholder: n("writePh"), "aria-label": n("writePh"), enterKeyHint: "send", onInput: (p) => s(p.target.value), onKeyDown: (p) => p.key === "Enter" && (p.preventDefault(), p.target.form.requestSubmit()) }),
+                  o("button", { class: "btn gold", disabled: !c || c === i || !t.open, children: n(i ? "rewrite" : "write") }),
+                ],
+              }),
+            ],
+          });
+        }
+        function AuthorGuess({ game: t, me: e }) {
+          let n = W(),
+            i = (d) => MT[d][n],
+            { value: a, failed: r, send: l } = ct(t),
+            s = t.box[t.item],
+            c = S(s?.p),
+            p = s?.p === e,
+            f = et(t, e),
+            h = [o("p", { class: "catline", children: o("span", { children: MORE.author[t.qn][n] }) }), o("blockquote", { children: s?.t })];
+          if (!c) return o("section", { children: o("h1", { children: i("gone") }) });
+          if (t.phase === "play")
+            return o("section", {
+              class: "author",
+              children: [
+                h,
+                o("h1", { class: "ask", children: i("whoWrote") }),
+                o(MH, { f: r, children: r ? i("failed") : p ? i("mine") : a ? i("sent") : " " }),
+                o(ge, { people: [...new Set(dt(t.box).map(([, d]) => d.p))].filter((d) => d !== e).sort().map(S).filter(Boolean), value: a, open: t.open, onPick: l }),
+              ],
+            });
+          return o("section", {
+            class: "author reveal",
+            children: [o(X, { go: f ? t.rk : null }), h, o("h1", { class: "ask", children: i("wroteIt") }), o(ho, { people: [c] }), o(ft, { n: f, children: i(p ? (f ? "fooled" : "caught") : f ? "found" : t.result?.voted?.[e] ? "missed" : "out") }), o(be, { tally: t.result?.tally })],
+          });
+        }
+        var author = {
+          id: "author",
+          name: { el: "Ποιος το έγραψε;", it: "Chi l’ha scritto?" },
+          blurb: {
+            el: "Γράφετε όλοι κρυφά μία απάντηση. Μετά βγαίνουν μία μία και μαντεύετε ποιος την έγραψε. Φλουριά και σε όποιον μπερδέψει τους άλλους.",
+            it: "Ognuno scrive in segreto una risposta. Poi escono una alla volta e si indovina chi l’ha scritta. Monete anche a chi inganna gli altri.",
+          },
+          minPlayers: 3,
+          rounds: [1],
+          labels: { skip: ["Παράλειψη", "Salta"], next: ["Επόμενη απάντηση", "Prossima risposta"] },
+          begin: (t) => {
+            let e = Object.keys(MORE.author),
+              n = e.filter((i) => !C.pub.used?.author?.[i]);
+            return { ...t, n: 0, rk: Pt(), phase: "play", open: !0, item: "write", qn: ko(n.length ? n : e) };
+          },
+          pool: (t) => Object.keys(t.box),
+          setup: ({ game: t }) => ({ qn: t.qn, box: t.box }),
+          score: (t, e) => {
+            let n = e.box[e.item],
+              i = {},
+              a = he(t, (l) => l !== n.p),
+              r = Object.keys(t).filter((l) => l !== n.p && S(l));
+            for (let l of r) t[l] === n.p ? (i[l] = 100) : S(n.p) && (i[n.p] = (i[n.p] || 0) + 20);
+            return { result: { tally: a, voted: Object.fromEntries(r.map((l) => [l, !0])) }, points: i };
+          },
+          Phone: (t) => (t.game.item === "write" ? o(AuthorWrite, t, "write") : o(AuthorGuess, t, t.game.rk)),
+        };
+
+        // 2. Two names, one question: everybody votes.
+        function Duel({ game: t, me: e }) {
+          let n = W(),
+            i = (d) => MT[d][n],
+            { value: a, failed: r, send: l } = ct(t),
+            s = t.duo.map(S),
+            c = o("h1", { class: "ask", children: [i("who"), " ", MORE.duel[t.item][n]] }),
+            p = et(t, e),
+            f = t.phase === "play",
+            d = t.result?.tally || {},
+            u = Object.keys(t.result?.won || {});
+          if (!s[0] || !s[1]) return o("section", { children: o("h1", { children: i("gone") }) });
+          return o("section", {
+            class: "duel" + (f ? "" : " reveal"),
+            children: [
+              o(X, { go: p ? t.rk : null }),
+              c,
+              f && o(MH, { f: r, children: r ? i("failed") : a ? i("sent") : " " }),
+              o("div", {
+                class: "versus",
+                children: s.map((h) =>
+                  o(
+                    f ? "button" : "div",
+                    {
+                      class: (f ? a === h.id : u.includes(h.id)) ? "on" : f ? "" : "lost",
+                      ...(f && { "aria-pressed": a === h.id, disabled: !t.open, onClick: () => l(h.id) }),
+                      children: [o(j, { id: h.avatar, cls: "pop" }), o("b", { children: o(O, { p: h }) }), f ? a === h.id && o(me, {}) : o("strong", { children: d[h.id] || 0 })],
+                    },
+                    h.id,
+                  ),
+                ),
+              }),
+              !f && o(ft, { n: p, children: i(u.length === 2 ? "tie" : p ? "majority" : t.result?.voted?.[e] ? "minority" : "out") }),
+            ],
+          });
+        }
+        var duel = {
+          id: "duel",
+          name: { el: "Μονομαχία", it: "Il duello" },
+          blurb: {
+            el: "Δύο από εσάς, μία ερώτηση. Ψηφίζετε όλοι ποιος ταιριάζει. Φλουριά παίρνει όποιος ψηφίσει με τους περισσότερους.",
+            it: "Due di voi, una domanda. Tutti votano chi è più adatto. Vince monete chi vota con la maggioranza.",
+          },
+          minPlayers: 3,
+          rounds: [5, 8, 12],
+          pool: () => Object.keys(MORE.duel),
+          setup: ({ players: t, game: e }) => {
+            let n = { ...e.hist },
+              i = t.map((a) => [(n[a.id] || 0) + Math.random() * 0.9, a.id]).sort((a, r) => a[0] - r[0]).slice(0, 2).map((a) => a[1]);
+            i.forEach((a) => (n[a] = (n[a] || 0) + 1));
+            return { duo: i, hist: n };
+          },
+          score: (t, e) => {
+            let n = he(t, (l) => e.duo.includes(l) || S(l)),
+              [i, a] = e.duo.map((l) => n[l] || 0),
+              r = !i && !a ? [] : i === a ? e.duo : [e.duo[i > a ? 0 : 1]],
+              l = Object.keys(t).filter((s) => S(s));
+            return {
+              result: { tally: n, won: Object.fromEntries(r.map((s) => [s, !0])), voted: Object.fromEntries(l.map((s) => [s, !0])) },
+              points: Object.fromEntries(l.filter((s) => r.includes(t[s])).map((s) => [s, r.length === 2 ? 50 : 100])),
+            };
+          },
+          Phone: Duel,
+        };
+
+        // 3. The thermometer: one person rates themselves from 0 to 10.
+        function Thermo({ game: t, me: e }) {
+          let n = W(),
+            i = (d) => MT[d][n],
+            { value: a, failed: r, send: l } = ct(t),
+            s = S(t.seat),
+            c = e === t.seat,
+            p = et(t, e),
+            f = t.phase === "play",
+            d = t.result?.picks || {},
+            u = t.result?.truth;
+          if (!s) return o("section", { children: o("h1", { children: i("gone") }) });
+          return o("section", {
+            class: "thermo" + (f ? "" : " reveal"),
+            children: [
+              o(X, { go: p ? t.rk : null }),
+              o("header", { class: "seat small", children: [o(j, { id: s.avatar, cls: "pop" }), o("p", { children: [i("on"), o("b", { class: mt(s), children: o(O, { p: s }) })] })] }),
+              o("h1", { class: "ask", children: MORE.thermo[t.item][n] }),
+              f
+                ? o(MH, { f: r, children: i(r ? "failed" : a != null ? "sent" : c ? "selfRate" : "guessRate") })
+                : o(ft, { n: p, children: i(c ? (p ? "known" : "unknown") : d[e] == null ? "out" : d[e] === u ? "exact" : p ? "close" : "missed") }),
+              o("div", {
+                class: "grades",
+                children: Array.from({ length: 11 }, (h, b) =>
+                  f
+                    ? o("button", { class: a === b ? "on" : "", style: { "--h": 210 - b * 21 }, "aria-pressed": a === b, disabled: !t.open, onClick: () => l(b), children: b }, b)
+                    : o("div", { class: b === u ? "on" : "", style: { "--h": 210 - b * 21 }, children: [b, o("span", { children: Object.keys(d).filter((k) => d[k] === b).map(S).filter(Boolean).map(who) })] }, b),
+                ),
+              }),
+            ],
+          });
+        }
+        var thermo = {
+          id: "thermo",
+          name: { el: "Το θερμόμετρο", it: "Il termometro" },
+          blurb: {
+            el: "Ένα άτομο βάζει κρυφά βαθμό στον εαυτό του, από 0 ως 10. Οι άλλοι μαντεύουν. Φλουριά και για όποιον πέσει κοντά.",
+            it: "Una persona si dà in segreto un voto da 0 a 10. Gli altri indovinano. Monete anche a chi ci va vicino.",
+          },
+          minPlayers: 3,
+          rounds: wo.rounds,
+          pool: () => Object.keys(MORE.thermo),
+          ready: (t, e) => !!e[t.seat],
+          setup: Yi,
+          score: (t, e) => {
+            let n = t[e.seat],
+              i = Object.fromEntries(dt(t).filter(([l]) => l !== e.seat && S(l))),
+              a = {},
+              r = 0;
+            for (let [l, s] of dt(i)) s === n ? ((a[l] = 100), r++) : Math.abs(s - n) === 1 && (a[l] = 50);
+            r && S(e.seat) && (a[e.seat] = r * 20);
+            return { result: { truth: n, picks: i }, points: a };
+          },
+          Phone: Thermo,
+        };
+
+        // 4. I have never... Only the total is ever shown.
+        function Never({ game: t, me: e }) {
+          let n = W(),
+            i = (h) => MT[h][n],
+            { value: a, failed: r, send: l } = ct(t),
+            [s, c] = D({}),
+            p = { ...a, ...s },
+            f = et(t, e),
+            d = t.result,
+            u = (h) => {
+              let b = { ...p, ...h };
+              c(b);
+              b.did != null && b.n != null ? l(b) : SND.play("tap");
+            };
+          if (t.phase === "play")
+            return o("section", {
+              class: "never",
+              children: [
+                o("h1", { class: "ask", children: MORE.never[t.item][n] }),
+                o(MH, { f: r, children: i(r ? "failed" : a ? "sent" : p.did != null || p.n != null ? "both" : "secretly") }),
+                o("div", { class: "yesno", children: [1, 0].map((h) => o("button", { class: p.did === h ? "on" : "", "aria-pressed": p.did === h, disabled: !t.open, onClick: () => u({ did: h }), children: [i(h ? "did" : "didnt"), p.did === h && o(me, {})] }, h)) }),
+                o("h2", { children: i("howMany") }),
+                o("div", { class: "grades plain", children: Array.from({ length: t.max + 1 }, (h, b) => o("button", { class: p.n === b ? "on" : "", "aria-pressed": p.n === b, disabled: !t.open, onClick: () => u({ n: b }), children: b }, b)) }),
+              ],
+            });
+          return o("section", {
+            class: "never reveal",
+            children: [
+              o(X, { go: f ? t.rk : null }),
+              o("h1", { class: "ask", children: MORE.never[t.item][n] }),
+              o("p", { class: "howmany", children: [o("strong", { children: d.yes }), " ", i("of"), " ", d.all, o("span", { children: i(d.yes === 1 ? "hasDone" : "haveDone") })] }),
+              o(ft, { n: f, children: i(d.picks?.[e] == null ? "out" : d.picks[e] === d.yes ? "exact" : f ? "close" : "missed") }),
+              o("ul", {
+                class: "tally",
+                children: dt(d.picks)
+                  .map(([h, b]) => ({ ...S(h), g: b }))
+                  .filter((h) => h.name)
+                  .sort((h, b) => Math.abs(h.g - d.yes) - Math.abs(b.g - d.yes))
+                  .map((h) => o("li", { children: [o(j, { id: h.avatar }), o("div", { children: o("b", { children: o(O, { p: h }) }) }), o("span", { class: "n", children: h.g })] }, h.id)),
+              }),
+            ],
+          });
+        }
+        var never = {
+          id: "never",
+          name: { el: "Ποτέ δεν έχω…", it: "Io non ho mai…" },
+          blurb: {
+            el: "Απαντάτε κρυφά αν το έχετε κάνει και μαντεύετε πόσοι το έχουν κάνει. Φαίνεται μόνο ο αριθμός, ποτέ τα ονόματα.",
+            it: "Dite in segreto se l’avete fatto e indovinate in quanti l’hanno fatto. Si vede solo il numero, mai i nomi.",
+          },
+          minPlayers: 3,
+          rounds: [5, 8, 12],
+          pool: () => Object.keys(MORE.never),
+          setup: ({ players: t }) => ({ max: t.length }),
+          score: (t) => {
+            let e = dt(t).filter(([r]) => S(r)),
+              n = e.filter(([, r]) => r.did).length,
+              i = Math.min(...e.map(([, r]) => Math.abs(r.n - n))),
+              a = {};
+            for (let [r, l] of e) Math.abs(l.n - n) === i && (a[r] = i ? 50 : 100);
+            return { result: { yes: n, all: e.length, picks: Object.fromEntries(e.map(([r, l]) => [r, l.n])) }, points: a };
+          },
+          Phone: (t) => o(Never, t, t.game.rk),
+        };
         var ot = {
           quiz: quizGame,
           likely: go,
           closest: bo,
           hotseat: wo,
+          thermo,
+          author,
+          duel,
+          never,
           impostor: yo,
           fast: No,
           midnight: zo,
@@ -6884,10 +7200,17 @@
           film = () => ({ k: Pt(), v: 2, t: Ue() + 1500 }),
           open1 = (t) => {
             let e = ot[t.id].begin;
-            return e ? { "pub/game": e(t), secret: null, "pub/done": null, "pub/live": null, inputs: null } : We(t, 1);
+            let n = e?.(t);
+            return e ? { ...(n.qn && { [`pub/used/${t.id}/${n.qn}`]: !0 }), "pub/game": n, secret: null, "pub/done": null, "pub/live": null, inputs: null } : We(t, 1);
           },
           Ho = (t, e, n) => K({ ...open1({ id: t, total: e, sid: Pt(), ...(t === "quiz" && { lv: n }) }), ...(C.pub.show?.v === 2 && dt(C.pub.awards).length ? {} : { "pub/show": film() }) }),
-          To = () => K(We(C.pub.game, C.pub.game.n, C.pub.game)),
+          textsLeft = () => Object.keys(C.pub.game.box || {}).some((t) => !C.pub.used?.author?.[t]),
+          To = () => {
+            let t = C.pub.game;
+            if (t.item === "write") return K(open1({ id: t.id, sid: t.sid, total: t.total }));
+            if (t.id === "author" && !textsLeft()) return ye();
+            return K(We(t, t.id === "author" ? t.n + 1 : t.n, t));
+          },
           Go = () =>
             K({
               "pub/game/step": ot[C.pub.game.id].steps[1],
@@ -6908,6 +7231,12 @@
                 await K(We({ id: t.id, sid: t.sid, total: h.length, lv: t.lv || 0, plan: h, picks: u }, 1));
                 return;
               }
+              if (t.item === "write") {
+                let u = Object.fromEntries(dt(e).filter(([h, b]) => S(h) && typeof b === "string" && b.trim()).map(([h, b]) => [Pt(), { p: h, t: b.trim().slice(0, 90) }]));
+                if (!dt(u).length) return void (await K({ "pub/game/open": !0 }));
+                await K(We({ id: t.id, sid: t.sid, total: dt(u).length, qn: t.qn, box: u }, 1));
+                return;
+              }
               let { result: i, points: a } = n.score(e, t, n.steps ? (await ce("secret")) || {} : null);
               await K({
                 "pub/game/result": i,
@@ -6926,7 +7255,7 @@
         }
         function Po() {
           let t = C.pub.game;
-          return t.n >= t.total ? ye() : K(We(t, t.n + 1));
+          return t.n >= t.total || (t.id === "author" && !textsLeft()) ? ye() : K(We(t, t.n + 1));
         }
         function ye() {
           let t = C.pub.game;
@@ -7048,6 +7377,10 @@
                   }),
                 ],
               }),
+            thermo: () => o(Ot, { children: [o("path", { d: "M40 12a8 8 0 0 1 16 0v34a15 15 0 1 1-16 0z", fill: "#fff", stroke: Tt, "stroke-width": "3" }), o("circle", { cx: "48", cy: "58", r: "9", fill: "#e8395c" }), o("path", { d: "M48 56V24", stroke: "#e8395c", "stroke-width": "7", "stroke-linecap": "round" }), o("path", { d: "M64 16h12M64 27h8M64 38h12", stroke: "#fff", "stroke-width": "4", "stroke-linecap": "round" })] }),
+            author: () => o(Ot, { children: [o("path", { d: "M12 8h50l10 10v54H12z", fill: "#fff", stroke: Tt, "stroke-width": "3", "stroke-linejoin": "round" }), o("path", { d: "M22 26h34M22 38h28M22 50h16", stroke: "#b9a5d6", "stroke-width": "4", "stroke-linecap": "round" }), o("path", { d: "M46 62l4-14 30-30 10 10-30 30z", fill: Jt, stroke: Tt, "stroke-width": "3", "stroke-linejoin": "round" })] }),
+            duel: () => o(Ot, { children: [o(en, { x: 20, y: 46, r: 17, c: "#7fd0c5" }), o(en, { x: 76, y: 46, r: 17, c: "#ff9b86" }), o("path", { d: "M52 6L36 42h11l-5 32 20-42H50z", fill: Jt, stroke: Tt, "stroke-width": "3", "stroke-linejoin": "round" })] }),
+            never: () => o(Ot, { children: [o("path", { d: "M26 40V20a6 6 0 0 1 12 0v14V12a6 6 0 0 1 12 0v22V16a6 6 0 0 1 12 0v20-10a6 6 0 0 1 12 0v26c0 14-10 22-24 22-12 0-18-6-24-16L14 44c-3-7 5-11 9-6z", fill: "#ffd9b0", stroke: Tt, "stroke-width": "3", "stroke-linejoin": "round" })] }),
             hotseat: () =>
               o(Ot, {
                 children: [
@@ -7159,7 +7492,7 @@
             p = rt(st) === "it" ? 1 : 0,
             f = (b) => c?.labels?.[b]?.[p] || e(b),
             d = a?.phase === "play" && c?.steps && !a.open && a.step === c.steps[0],
-            u = a?.phase === "play" && l >= 2 && r === l && s && (a.id !== "quiz" || a.item === "cats"); // quiz answers stay open until the host asks for the results
+            u = a?.phase === "play" && l >= 2 && r === l && s && (!["quiz", "author", "duel", "thermo", "never"].includes(a.id) || a.item === "cats"); // quiz answers stay open until the host asks for the results
           G(() => {
             if (!u) return;
             let b = setTimeout(() => Fe().catch(console.error), 2500);
@@ -7193,7 +7526,7 @@
                             disabled: !r || !s,
                             onClick: Fe,
                             children: [
-                              e(a.item === "cats" ? "start" : "showResults"),
+                              e(["cats", "write"].includes(a.item) ? "start" : "showResults"),
                               o("span", {
                                 class: "count",
                                 "aria-label": e("answered", { a: r, b: l }),
