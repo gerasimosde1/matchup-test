@@ -1734,6 +1734,7 @@
     <div id="app"></div>
     <script src="net.js?v=2"></script>
     <script src="quiz.js?v=2"></script>
+    <script src="sound.js"></script>
     <script>
       
       (() => {
@@ -2783,6 +2784,7 @@
         };
         var NET = window.FlouriNet(),
           Re = !0,
+          SND = window.FlouriSound(NET.storage),
           C = NET.state;
         function Sn() {
           let [, t] = D(0);
@@ -2837,6 +2839,9 @@
           bringBack: ["Φέρε πίσω", "Fai rientrare"],
           cameOut: ["Εκτός: {n}", "Fuori: {n}"],
           backHelp: ["Με αυτόν τον κωδικό μπαίνει κατευθείαν, με το ίδιο όνομα και τα ίδια φλουριά.", "Con questo codice rientra subito, con lo stesso nome e le stesse monete."],
+          sound: ["Ήχος", "Suono"],
+          soundOn: ["Ανοιχτός", "Acceso"],
+          soundOff: ["Κλειστός", "Spento"],
           shareLink: ["Στείλε τον σύνδεσμο", "Invia il link"],
           scan: ["Σκάναρε με την κάμερα του κινητού", "Inquadra con la fotocamera"],
           replay: ["Ξαναδές την πτήση", "Rivedi il volo"],
@@ -4807,6 +4812,7 @@
                 return (
                   n(l),
                   a(!1),
+                  t.id === "fast" || SND.play("tap"),
                   Vn(l).catch(() => {
                     (n(s), a(!0));
                   })
@@ -6178,6 +6184,9 @@
             [u, h] = D(null);
           if (
             (G(() => {
+                t.phase === "play" && r == null && u == null && SND.play(c > 0 ? "beat" : "go");
+              }, [c]),
+              G(() => {
               (p(3), d(null), h(null));
               let x = setInterval(() => p((P) => (P <= 1 && clearInterval(x), P - 1)), 1e3);
               return () => clearInterval(x);
@@ -6443,7 +6452,12 @@
         function ca({ at: t }) {
           let e = W(),
             n = (s) => qo[s][e],
-            [i, a] = D(t - Ue());
+            [i, a] = D(t - Ue()),
+            c = Math.ceil(i / 1e3);
+          G(() => {
+            c > 0 && c <= 10 ? SND.play("beat") : c <= 0 && c > -2 && !ca.rung && ((ca.rung = t), SND.play("newyear"));
+            c > 0 && (ca.rung = null);
+          }, [c]);
           G(() => {
             let s = setInterval(() => a(t - Ue()), 200);
             return () => clearInterval(s);
@@ -6520,7 +6534,7 @@
             G(() => {
               if (!p || f.none) return;
               if (fa()) {
-                b(!0);
+                (b(!0), SND.play(f.lucky === e ? "coin" : "win"));
                 return;
               }
               b(!1);
@@ -6528,8 +6542,8 @@
                 Y = 0,
                 m,
                 _ = () => {
-                  if ((u(Y % t.slices), Y++ >= q)) {
-                    m = setTimeout(() => b(!0), 700);
+                  if ((u(Y % t.slices), SND.play("tick"), Y++ >= q)) {
+                    m = setTimeout(() => (b(!0), SND.play(f.lucky === e ? "coin" : "win")), 700);
                     return;
                   }
                   m = setTimeout(_, 45 + 260 * (Y / q) ** 4);
@@ -6824,13 +6838,13 @@
           );
         }
         // The film plays on every phone at the same moment, before the first game of the night.
-        var FILM = 9800,
-          film = () => ({ k: Pt(), t: Ue() + 1500 }),
+        var FILM = 20700,
+          film = () => ({ k: Pt(), v: 2, t: Ue() + 1500 }),
           open1 = (t) => {
             let e = ot[t.id].begin;
             return e ? { "pub/game": e(t), secret: null, "pub/done": null, "pub/live": null, inputs: null } : We(t, 1);
           },
-          Ho = (t, e) => K({ ...open1({ id: t, total: e, sid: Pt() }), ...(C.pub.show ? {} : { "pub/show": film() }) }),
+          Ho = (t, e) => K({ ...open1({ id: t, total: e, sid: Pt() }), ...(C.pub.show?.v === 2 && dt(C.pub.awards).length ? {} : { "pub/show": film() }) }),
           To = () => K(We(C.pub.game, C.pub.game.n, C.pub.game)),
           Go = () =>
             K({
@@ -7433,7 +7447,7 @@
         }
         var filmFile,
           loadFilm = () =>
-            (filmFile ||= fetch("smash.mp4")
+            (filmFile ||= fetch("film.mp4")
               .then((t) => {
                 if (!t.ok) throw t.status;
                 return t.blob();
@@ -7473,10 +7487,11 @@
                   }, 60);
                 })
                 .catch(() => {});
-              let c = 6950 - s() * 1e3,
+              let d = SND.film(s),
+                c = 17750 - s() * 1e3,
                 p = c > 0 && setTimeout(() => navigator.vibrate?.([120, 40, 200]), c);
               return () => {
-                ((a = !0), clearInterval(r), clearTimeout(p), l.pause());
+                ((a = !0), clearInterval(r), clearTimeout(p), l.pause(), d());
               };
             }, [t]),
             o("main", {
@@ -7497,7 +7512,7 @@
             c = l ? l + FILM - Ue() : 0,
             p = r?.avatar && c > 0;
           G(() => {
-            loadFilm().catch(() => {});
+            (loadFilm().catch(() => {}), SND.load().catch(() => {}));
           }, []);
           G(() => {
             if (!p) return;
@@ -7708,6 +7723,9 @@
             s = r.some((c) => l(c) > 0),
             h = at(),
             [m, b] = D(!1);
+          G(() => {
+            t.id !== "midnight" && SND.play(i[e] > 0 ? "right" : "wrong");
+          }, []);
           // Give everyone time to read the answer, then bring the ranking into view and let the places change.
           G(() => {
             let c = !1,
@@ -7717,6 +7735,8 @@
                 if (u && !c && u.getBoundingClientRect().bottom > innerHeight - 60)
                   scrollTo({ top: u.getBoundingClientRect().top + scrollY - 14, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
                 b(!0);
+                let y = a.find((u) => u.id === e);
+                s && y && r.filter((u) => l(u) > l(y)).length + 1 > y.rank && SND.play("up");
               }, t.id === "midnight" ? 9000 : 3500);
             return (addEventListener("touchmove", p, { passive: !0 }), () => (clearTimeout(f), removeEventListener("touchmove", p)));
           }, []);
@@ -7776,11 +7796,20 @@
             [p, f] = D(!1),
             d = t.pub.game,
             u = d && ot[d.id],
-            h = () => c(null);
+            h = () => c(null),
+            [w, y] = D(SND.on),
+            v = ut().length,
+            x = at(v);
           return (
             G(() => {
               scrollTo(0, 0);
             }, [d?.rk, d?.phase]),
+            G(() => {
+              t.isHost && d?.phase === "play" && !["fast", "midnight"].includes(d.id) && SND.play("question");
+            }, [d?.rk]),
+            G(() => {
+              (t.isHost && v > x.current && SND.play("join"), (x.current = v));
+            }, [v]),
             p
               ? o(Vo, {
                   title: l("changeAvatar"),
@@ -7844,6 +7873,11 @@
                         title: l("myProfile"),
                         onClose: h,
                         children: [
+                          o("h3", { children: l("sound") }),
+                          o("div", {
+                            class: "switch",
+                            children: [!0, !1].map((b) => o("button", { "aria-pressed": w === b, onClick: () => (SND.set(b), y(b)), children: l(b ? "soundOn" : "soundOff") }, String(b))),
+                          }),
                           o("h3", { children: l("language") }),
                           o(on, { lang: i, setLang: a }),
                           o(U, {
@@ -7988,6 +8022,7 @@
           let n = Z(),
             i = Kt(t.sid),
             a = i.filter((r) => r.rank === 1 && r.pts);
+          G(() => SND.play("win"), []);
           return o("section", {
             class: "final",
             children: [
