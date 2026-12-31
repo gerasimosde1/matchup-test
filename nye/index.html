@@ -444,6 +444,90 @@
         --e: #b86f00;
         grid-column: 1 / -1;
       }
+      .film {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        background: #081426;
+        overflow: hidden;
+      }
+      .film video {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .stage:has(.searching) .ranking {
+        display: none;
+      }
+      .stage .ranking {
+        margin-top: 26px;
+        display: grid;
+        gap: 10px;
+      }
+      .ranking .board li {
+        grid-template-columns: 1.3em 38px 1fr auto auto;
+        height: 54px;
+        padding-block: 0;
+        position: relative;
+        transform: translateY(calc(var(--from) * 57px));
+        transition: transform 0.9s 0.6s cubic-bezier(0.3, 1.2, 0.5, 1);
+      }
+      .ranking.go .board li {
+        transform: none;
+      }
+      .ranking .av {
+        width: 38px;
+      }
+      .move {
+        display: grid;
+        justify-items: end;
+        font-size: 0.8rem;
+        line-height: 1.15;
+        font-variant-numeric: tabular-nums;
+      }
+      .move b {
+        font-weight: 800;
+      }
+      .move i {
+        font-style: normal;
+        font-weight: 800;
+      }
+      .move.up i {
+        color: #0b6b3a;
+      }
+      .move.down i {
+        color: #a8132f;
+      }
+      .strip {
+        list-style: none;
+        display: flex;
+        gap: 6px;
+        padding: 0 14px 8px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        position: relative;
+      }
+      .strip li {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 10px 3px 8px;
+        border-radius: 99px;
+        background: var(--rodi-deep);
+        font-size: 0.8rem;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+      .strip .av {
+        width: 24px;
+      }
+      .strip .me {
+        background: #fff;
+        color: var(--wine);
+      }
       .skip {
         position: absolute;
         right: 14px;
@@ -2662,6 +2746,9 @@
           scoreboard: ["Βαθμολογία", "Classifica"],
           noScores: ["Τα πρώτα φλουριά μοιράζονται στο πρώτο παιχνίδι.", "Le prime monete si vincono nel primo gioco."],
           invite: ["Κάλεσε κι άλλους", "Invita altri"],
+          skipFilm: ["Παράλειψη για όλους", "Salta per tutti"],
+          playFilm: ["Βίντεο 2027 σε όλους", "Video 2027 per tutti"],
+          ranking: ["Κατάταξη", "Classifica"],
           shareLink: ["Στείλε τον σύνδεσμο", "Invia il link"],
           scan: ["Σκάναρε με την κάμερα του κινητού", "Inquadra con la fotocamera"],
           replay: ["Ξαναδές την πτήση", "Rivedi il volo"],
@@ -6593,7 +6680,10 @@
             r
           );
         }
-        var Ho = (t, e) => K(We({ id: t, total: e, sid: Pt() }, 1)),
+        // The film plays on every phone at the same moment, before the first game of the night.
+        var FILM = 9800,
+          film = () => ({ k: Pt(), t: Ue() + 1500 }),
+          Ho = (t, e) => K({ ...We({ id: t, total: e, sid: Pt() }, 1), ...(C.pub.show ? {} : { "pub/show": film() }) }),
           To = () => K(We(C.pub.game, C.pub.game.n, C.pub.game)),
           Go = () =>
             K({
@@ -6641,7 +6731,7 @@
               inputs: null,
               secret: null,
             }),
-          jo = () => K({ "pub/awards": null }),
+          jo = () => K({ "pub/awards": null, "pub/show": null }),
           So = (t) => {
             let e = { [`pub/players/${t}`]: null, [`pub/online/${t}`]: null };
             for (let [n, i] of dt(C.pub.awards)) i.p?.[t] && (e[`pub/awards/${n}/p/${t}`] = null);
@@ -7026,6 +7116,7 @@
                 children: i("add"),
               }),
               o(U, { kind: "white", onClick: n, children: i("invite") }),
+              o(U, { kind: "white", onClick: () => K({ "pub/show": film() }), children: i("playFilm") }),
               o(U, {
                 kind: "plain",
                 confirm: !0,
@@ -7167,9 +7258,80 @@
             ],
           });
         }
+        var filmFile,
+          loadFilm = () =>
+            (filmFile ||= fetch("smash.mp4")
+              .then((t) => {
+                if (!t.ok) throw t.status;
+                return t.blob();
+              })
+              .then((t) => URL.createObjectURL(t))
+              .catch((t) => {
+                filmFile = null;
+                throw t;
+              }));
+        function Film({ at: t, host: e }) {
+          let n = at(),
+            i = Z();
+          return (
+            G(() => {
+              let a = !1,
+                r,
+                l = n.current,
+                s = () => (Ue() - t) / 1e3;
+              loadFilm()
+                .then((c) => {
+                  if (a) return;
+                  l.src = c;
+                  let p = !1, // Low Power Mode refuses to play: step through the frames instead
+                    f = !1;
+                  r = setInterval(() => {
+                    let d = s();
+                    if (d < 0 || !l.duration || d >= l.duration) return;
+                    if (p) {
+                      l.seeking || (l.currentTime = d);
+                      return;
+                    }
+                    if (!f) {
+                      f = !0;
+                      l.currentTime = d;
+                      l.play().catch(() => (p = !0));
+                    } else if (!l.seeking && Math.abs(l.currentTime - d) > 0.6) l.currentTime = d + 0.1;
+                  }, 60);
+                })
+                .catch(() => {});
+              let c = 6950 - s() * 1e3,
+                p = c > 0 && setTimeout(() => navigator.vibrate?.([120, 40, 200]), c);
+              return () => {
+                ((a = !0), clearInterval(r), clearTimeout(p), l.pause());
+              };
+            }, [t]),
+            o("main", {
+              class: "film",
+              children: [
+                o("div", { class: "wait", children: o(jt, { cls: "beat" }) }),
+                o("video", { ref: n, muted: !0, playsInline: !0, preload: "auto", "aria-label": "2026 → 2027" }),
+                e && o("button", { class: "skip", onClick: () => K({ "pub/show/t": 1 }), children: i("skipFilm") }),
+              ],
+            })
+          );
+        }
         function _a({ s: t, lang: e, setLang: n, onReplay: i }) {
           let a = ht(),
-            r = a && t.pub.players[a];
+            r = a && t.pub.players[a],
+            l = t.pub.show?.t,
+            [, s] = D(0),
+            c = l ? l + FILM - Ue() : 0,
+            p = r?.avatar && c > 0;
+          G(() => {
+            loadFilm().catch(() => {});
+          }, []);
+          G(() => {
+            if (!p) return;
+            let f = setTimeout(() => s((d) => d + 1), c + 30);
+            return () => clearTimeout(f);
+          }, [l, p]);
+          if (p) return o(Film, { at: l, host: t.isHost });
           return o("div", {
             class: "inside" + (t.isHost && r?.avatar ? " hosting" : ""),
             children: [
@@ -7363,6 +7525,78 @@
             ],
           });
         }
+        // After every answer: everybody's place, with the rows sliding from the old order to the new one.
+        function Ranking({ g: t, me: e }) {
+          let n = Z(),
+            i = C.pub.awards?.[t.rk]?.p || {},
+            a = Kt(),
+            r = [...a].sort((c, p) => p.pts - (i[p.id] || 0) - (c.pts - (i[c.id] || 0))),
+            l = (c) => c.pts - (i[c.id] || 0),
+            s = r.some((c) => l(c) > 0),
+            h = at(),
+            [m, b] = D(!1);
+          // Give everyone time to read the answer, then bring the ranking into view and let the places change.
+          G(() => {
+            let c = !1,
+              p = () => (c = !0),
+              f = setTimeout(() => {
+                let u = h.current;
+                if (u && !c && u.getBoundingClientRect().bottom > innerHeight - 60)
+                  scrollTo({ top: u.getBoundingClientRect().top + scrollY - 14, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+                b(!0);
+              }, t.id === "midnight" ? 9000 : 3500);
+            return (addEventListener("touchmove", p, { passive: !0 }), () => (clearTimeout(f), removeEventListener("touchmove", p)));
+          }, []);
+          return o("section", {
+            ref: h,
+            class: "ranking" + (m ? " go" : ""),
+            children: [
+              o("h2", { children: n("ranking") }),
+              o("ol", {
+                class: "board",
+                children: a.map((c, p) => {
+                  let f = r.findIndex((u) => u.id === c.id),
+                    d = s ? 1 + r.filter((u) => l(u) > l(c)).length - c.rank : 0;
+                  return o(
+                    "li",
+                    {
+                      class: (c.rank === 1 && c.pts ? "first " : "") + (c.id === e ? "me" : ""),
+                      style: { "--from": s ? f - p : 0, zIndex: a.length - p },
+                      children: [
+                        o("span", { class: "rank", children: c.rank }),
+                        o(j, { id: c.avatar }),
+                        o("span", { class: "nm" + mt(c), children: o(O, { p: c }) }),
+                        o("span", {
+                          class: "move " + (d > 0 ? "up" : d < 0 ? "down" : ""),
+                          children: [i[c.id] > 0 && o("b", { children: ["+", i[c.id]] }), d !== 0 && o("i", { children: [d > 0 ? "▲" : "▼", Math.abs(d)] })],
+                        }),
+                        o("span", { class: "pts", children: [c.pts, o(lt, {})] }),
+                      ],
+                    },
+                    c.id,
+                  );
+                }),
+              }),
+            ],
+          });
+        }
+        // While a question is open: a slim line with the current places.
+        function Strip({ me: t }) {
+          let e = Kt(),
+            n = at();
+          G(() => {
+            let i = n.current?.querySelector(".me");
+            i && (n.current.scrollLeft = i.offsetLeft - n.current.clientWidth / 2 + i.clientWidth / 2);
+          }, [e.findIndex((i) => i.id === t)]);
+          return (
+            e.some((i) => i.pts) &&
+            o("ol", {
+              class: "strip",
+              ref: n,
+              children: e.map((i) => o("li", { class: i.id === t ? "me" : "", children: [o("b", { children: i.rank }), o(j, { id: i.avatar }), o("span", { children: i.pts })] }, i.id)),
+            })
+          );
+        }
         function xa({ s: t, id: e, me: n, lang: i, setLang: a, onReplay: r }) {
           let l = Z(),
             [s, c] = D(() => (t.isHost && !t.pub.game && ut().length < 2 ? "qr" : null)),
@@ -7410,12 +7644,13 @@
                         }),
                       ],
                     }),
+                    u && d.phase === "play" && d.id !== "midnight" && o(Strip, { me: e }),
                     o("main", {
                       class: "stage",
                       children: u
                         ? d.phase === "final"
                           ? o(Na, { g: d, id: e })
-                          : o(u.Phone, { game: d, me: e })
+                          : o(R, { children: [o(u.Phone, { game: d, me: e }), d.phase === "reveal" && o(Ranking, { g: d, me: e }, d.rk)] })
                         : o(ya, {
                             s: t,
                             id: e,
