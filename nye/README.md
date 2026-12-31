@@ -1,0 +1,9 @@
+# Φλουρί 2027 · New Year's Eve party game
+
+Open the page on the host's phone, press start, pick a name: the QR appears. Guests scan it and are in. No accounts, no install. Greek and Italian.
+
+Seven games: quiz, closest number (trivia), most likely to, hot seat, impostor, fast fingers, vasilopita with the midnight countdown.
+
+- `net.js`: the live connection. The host's phone holds the game; guests reach it through public MQTT relays. Messages are encrypted with a key that exists only in the invite link.
+- `quiz.js`: quiz questions. The first answer of each is the right one; the game shuffles them.
+- `index.html`: the game itself, recovered from the built prototype.
