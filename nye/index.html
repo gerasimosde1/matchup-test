@@ -482,6 +482,53 @@
         justify-self: start;
         background: var(--gold);
       }
+      .cats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 9px;
+      }
+      .cats button {
+        min-height: 88px;
+        padding: 9px 4px;
+        border-radius: 16px;
+        background: var(--rodi-deep);
+        display: grid;
+        align-content: center;
+        justify-items: center;
+        gap: 5px;
+      }
+      .cats i {
+        font-style: normal;
+        font-size: 1.75rem;
+        line-height: 1.1;
+      }
+      .cats b {
+        font-weight: 750;
+        font-size: clamp(0.76rem, 3.9vw, 0.9rem);
+        line-height: 1.12;
+        text-align: center;
+        text-wrap: balance;
+      }
+      .cats .on {
+        background: #fff;
+        color: var(--wine);
+      }
+      .catline {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 5px;
+        font-size: 0.9rem;
+        font-weight: 700;
+      }
+      .catline span {
+        padding: 4px 12px;
+        border-radius: 99px;
+        background: var(--wine);
+      }
+      .catline .av {
+        width: 28px;
+      }
       .film {
         position: fixed;
         inset: 0;
@@ -1686,7 +1733,7 @@
   <body>
     <div id="app"></div>
     <script src="net.js?v=2"></script>
-    <script src="quiz.js"></script>
+    <script src="quiz.js?v=2"></script>
     <script>
       
       (() => {
@@ -6580,7 +6627,12 @@
           Phone: ua,
         };
         var QZ = window.FLOURI_QUIZ,
+          QC = window.FLOURI_CATS,
+          catOf = (t) => Object.keys(QC).find((e) => QC[e].q.includes(t)),
           QT = {
+            cats: ["Διάλεξε κατηγορία", "Scegli una categoria"],
+            catsHow: ["Θα μπει σίγουρα τουλάχιστον μία ερώτηση από αυτήν.", "Ci sarà di sicuro almeno una domanda di questa categoria."],
+            catsSent: ["Εντάξει! Μπορείς ακόμα να αλλάξεις.", "Fatto! Puoi ancora cambiare."],
             pick: ["Πρόσεχε: δεν αλλάζει!", "Attenzione: non si cambia!"],
             sent: ["Κλείδωσε! Περιμένουμε τους άλλους.", "Risposta bloccata! Aspettiamo gli altri."],
             failed: ["Δεν στάλθηκε. Πάτησε ξανά.", "Non inviato. Tocca di nuovo."],
@@ -6595,7 +6647,49 @@
             S(r) && Number.isInteger(l) && l >= 0 && l < 4 && ((n[r] = l), e.ord[l] === 0 && ((i[r] = 100 + (a ? 50 : 0)), (a = !1)));
           return { result: { picks: n }, points: i };
         }
-        function QuizPhone({ game: t, me: e }) {
+        // One category per question. Every category somebody picked comes up at least once;
+        // the rest are shared among the picked ones, never asking for more than a category has.
+        function quizPlan(t, e) {
+          let n = Object.values(t),
+            i = [...new Set(n)],
+            a = [...i],
+            r = Math.max(e, i.length),
+            l = (c) => c[Math.floor(Math.random() * c.length)],
+            s = (c) => a.filter((p) => p === c).length < QC[c].q.length;
+          for (; a.length < r;) {
+            let c = n.filter(s);
+            a.push(l(c.length ? c : Object.keys(QC).filter(s)));
+          }
+          return a.map((c) => [Math.random(), c]).sort((c, p) => c[0] - p[0]).map((c) => c[1]);
+        }
+        function CatPick({ game: t }) {
+          let e = W(),
+            n = (l) => QT[l][e],
+            { value: i, failed: a, send: r } = ct(t);
+          return o("section", {
+            class: "quiz",
+            children: [
+              o("h1", { class: "ask", children: n("cats") }),
+              o("p", { class: "hint one" + (a ? " bad" : ""), role: "status", children: n(a ? "failed" : i ? "catsSent" : "catsHow") }),
+              o("div", {
+                class: "cats",
+                children: Object.entries(QC).map(([l, s]) =>
+                  o("button", { class: i === l ? "on" : "", "aria-pressed": i === l, disabled: !t.open, onClick: () => r(l), children: [o("i", { "aria-hidden": "true", children: s.icon }), o("b", { children: s.name[e] })] }, l),
+                ),
+              }),
+            ],
+          });
+        }
+        function CatLine({ g: t }) {
+          let e = catOf(t.item),
+            n = dt(t.picks).filter(([i, a]) => a === e && S(i)).map(([i]) => S(i));
+          return o("p", {
+            class: "catline",
+            children: [o("span", { children: [QC[e].icon, " ", QC[e].name[W()]] }), n.map((i) => o(j, { id: i.avatar }, i.id))],
+          });
+        }
+        var QuizPhone = (t) => (t.game.item === "cats" ? o(CatPick, t, "cats") : o(QuizAsk, t, "ask"));
+        function QuizAsk({ game: t, me: e }) {
           let n = W(),
             i = (d) => QT[d][n],
             [a, ...r] = QZ[t.item],
@@ -6607,6 +6701,7 @@
             class: "hotseat quiz" + (p ? "" : " reveal"),
             children: [
               o(X, { go: !p && g ? t.rk : null }),
+              o(CatLine, { g: t }),
               o("h1", { class: "ask", children: a[n] }),
               p
                 ? o("p", { class: "hint one" + (s ? " bad" : ""), role: "status", children: i(s ? "failed" : l != null ? "sent" : "pick") })
@@ -6643,13 +6738,14 @@
           id: "quiz",
           name: { el: "Το μεγάλο κουίζ", it: "Il grande quiz" },
           blurb: {
-            el: "Τέσσερις απαντήσεις, μία σωστή. 100 φλουριά για κάθε σωστή και 50 παραπάνω για τον πιο γρήγορο.",
-            it: "Quattro risposte, una giusta. 100 monete per ogni risposta giusta e 50 in più per chi arriva primo.",
+            el: "Διαλέγετε από μία κατηγορία και ξεκινάμε. 100 φλουριά για κάθε σωστή και 50 παραπάνω για τον πιο γρήγορο.",
+            it: "Ognuno sceglie una categoria e si parte. 100 monete per ogni risposta giusta e 50 in più per chi arriva primo.",
           },
           minPlayers: 2,
           rounds: [5, 10, 15],
-          pool: () => Object.keys(QZ),
-          setup: () => ({ ord: [0, 1, 2, 3].map((t) => [Math.random(), t]).sort((t, e) => t[0] - e[0]).map((t) => t[1]) }),
+          pool: (t, e) => (t?.plan ? QC[t.plan[e - 1]].q : Object.keys(QZ)),
+          begin: (t) => ({ ...t, n: 0, rk: Pt(), phase: "play", open: !0, item: "cats" }),
+          setup: ({ game: t }) => ({ ...(t.plan && { plan: t.plan, picks: t.picks }), ord: [0, 1, 2, 3].map((t) => [Math.random(), t]).sort((t, e) => t[0] - e[0]).map((t) => t[1]) }),
           score: quizScore,
           Phone: QuizPhone,
         };
@@ -6691,17 +6787,19 @@
           let i = ot[t.id],
             a = C.pub.used?.[t.id] || {},
             r = {},
-            l = i.pool().filter((u) => !a[u]),
+            L = i.pool(t, e),
+            l = L.filter((u) => !a[u]),
             s = l.length > 0;
-          s || (l = i.pool());
+          s || (l = L.length > 1 ? L.filter((u) => u !== t.item) : L);
           let c = l[Math.floor(Math.random() * l.length)];
-          s ? (r[`pub/used/${t.id}/${c}`] = !0) : (r[`pub/used/${t.id}`] = { [c]: !0 });
+          s ? (r[`pub/used/${t.id}/${c}`] = !0) : (r[`pub/used/${t.id}`] = { ...Object.fromEntries(Object.keys(a).filter((u) => !L.includes(u)).map((u) => [u, !0])), [c]: !0 });
           let p = Pt(),
             { secret: f, ...d } =
               i.setup?.({
                 item: c,
                 rk: p,
                 again: n,
+                game: t,
                 players: ut().filter((u) => Nt(u.id)),
                 turns: C.pub.turns?.[t.id] || {},
               }) || {};
@@ -6728,7 +6826,11 @@
         // The film plays on every phone at the same moment, before the first game of the night.
         var FILM = 9800,
           film = () => ({ k: Pt(), t: Ue() + 1500 }),
-          Ho = (t, e) => K({ ...We({ id: t, total: e, sid: Pt() }, 1), ...(C.pub.show ? {} : { "pub/show": film() }) }),
+          open1 = (t) => {
+            let e = ot[t.id].begin;
+            return e ? { "pub/game": e(t), secret: null, "pub/done": null, "pub/live": null, inputs: null } : We(t, 1);
+          },
+          Ho = (t, e) => K({ ...open1({ id: t, total: e, sid: Pt() }), ...(C.pub.show ? {} : { "pub/show": film() }) }),
           To = () => K(We(C.pub.game, C.pub.game.n, C.pub.game)),
           Go = () =>
             K({
@@ -6743,8 +6845,14 @@
             try {
               await K({ "pub/game/open": !1 });
               let e = (await ce(`inputs/${t.rk}`)) || {},
-                n = ot[t.id],
-                { result: i, points: a } = n.score(e, t, n.steps ? (await ce("secret")) || {} : null);
+                n = ot[t.id];
+              if (t.item === "cats") {
+                let u = Object.fromEntries(dt(e).filter(([h, b]) => S(h) && Object.hasOwn(QC, b))),
+                  h = quizPlan(u, t.total);
+                await K(We({ id: t.id, sid: t.sid, total: h.length, plan: h, picks: u }, 1));
+                return;
+              }
+              let { result: i, points: a } = n.score(e, t, n.steps ? (await ce("secret")) || {} : null);
               await K({
                 "pub/game/result": i,
                 "pub/game/phase": "reveal",
@@ -7029,7 +7137,7 @@
                             disabled: !r || !s,
                             onClick: Fe,
                             children: [
-                              e("showResults"),
+                              e(a.item === "cats" ? "start" : "showResults"),
                               o("span", {
                                 class: "count",
                                 "aria-label": e("answered", { a: r, b: l }),
@@ -7039,7 +7147,7 @@
                           },
                           "r",
                         ),
-                    o(U, { kind: "dark", onClick: To, children: f("skip") }),
+                    a.item !== "cats" && o(U, { kind: "dark", onClick: To, children: f("skip") }),
                     o(U, {
                       kind: "dark",
                       confirm: !0,
@@ -7695,6 +7803,7 @@
                           children: [o(j, { id: n.avatar }), o("b", { children: o(O, { p: n }) })],
                         }),
                         u &&
+                          d.n > 0 &&
                           d.phase !== "final" &&
                           o("span", {
                             class: "round",
