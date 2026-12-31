@@ -36,6 +36,9 @@ window.FlouriNet = function () {
     // Raise this number to start the party over: everyone is signed out once, coins and games cleared.
     const RESET = 2;
     if (V.reset !== RESET) { V = { pub: {}, reset: RESET }; store.set("state." + room, JSON.stringify(V)); }
+    // Raise this one to clear only the coins, once.
+    const SCORES = 1;
+    if (V.scores !== SCORES) { delete V.pub.awards; V.scores = SCORES; store.set("state." + room, JSON.stringify(V)); }
   }
 
   const views = new Set(), secretViews = new Set();
@@ -46,7 +49,7 @@ window.FlouriNet = function () {
     const keys = path.split("/"), last = keys.pop();
     let o = V;
     for (const k of keys) o = o[k] && typeof o[k] === "object" ? o[k] : (o[k] = {});
-    if (value == null) delete o[last]; else o[last] = clone(value);
+    if (value == null) delete o[last]; else { if (keys[0] === "inputs") delete o[last]; o[last] = clone(value); } // a changed answer goes to the back of the queue
   }
   let saving;
   function changed() {
@@ -262,8 +265,10 @@ window.FlouriNet = function () {
     waiting.delete(id); clearInterval(w.timer);
     bad ? w.reject(new Error("refused")) : w.resolve();
   }
+  let answering = null; // a changed answer replaces the one still being delivered
   function guestWrite(patch) {
     const id = rand(12), msg = () => ({ t: "op", u: uid, id, patch });
+    if (Object.keys(patch).some((k) => k.startsWith("inputs/"))) { if (answering) settle(answering); answering = id; }
     return new Promise((resolve, reject) => {
       let n = 0;
       const timer = setInterval(() => { if (++n > 7) { waiting.delete(id); clearInterval(timer); reject(new Error("no answer")); } else send("h", msg()); }, 1300);

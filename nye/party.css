@@ -156,3 +156,5 @@ h2 { font-size: 1.12rem; }
 .family small { display: block; font-size: 0.72rem; font-weight: 550; margin-top: 2px; }
 .names:empty { display: none; }
 img.av { object-fit: cover; display: block; background: #fff2; }
+
+.levels { display: grid; grid-template-columns: 1fr 1fr; }

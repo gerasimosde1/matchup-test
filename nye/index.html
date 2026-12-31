@@ -1729,12 +1729,12 @@
         }
       }
     </style>
-    <link rel="stylesheet" href="party.css?v=3" />
+    <link rel="stylesheet" href="party.css?v=4" />
   </head>
   <body>
     <div id="app"></div>
-    <script src="net.js?v=4"></script>
-    <script src="quiz.js?v=2"></script>
+    <script src="net.js?v=5"></script>
+    <script src="quiz.js?v=3"></script>
     <script src="sound.js"></script>
     <script src="party.js?v=1"></script>
     <script>
@@ -6672,13 +6672,17 @@
         };
         var QZ = window.FLOURI_QUIZ,
           QC = window.FLOURI_CATS,
+          levelOf = (t) => window.FLOURI_LEVEL[t] || 0,
+          LV = [["Εύκολες", "Facili"], ["Μέτριες", "Medie"], ["Δύσκολες", "Difficili"], ["Πολύ δύσκολες", "Difficilissime"]],
+          LV1 = [["Εύκολη", "Facile"], ["Μέτρια", "Media"], ["Δύσκολη", "Difficile"], ["Πολύ δύσκολη", "Difficilissima"]],
+          fresh = (t, e) => QC[t].q.filter((n) => levelOf(n) === e && !C.pub.used?.quiz?.[n]),
           catOf = (t) => Object.keys(QC).find((e) => QC[e].q.includes(t)),
           QT = {
             cats: ["Διάλεξε κατηγορία", "Scegli una categoria"],
             catsHow: ["Θα μπει σίγουρα τουλάχιστον μία ερώτηση από αυτήν.", "Ci sarà di sicuro almeno una domanda di questa categoria."],
             catsSent: ["Εντάξει! Μπορείς ακόμα να αλλάξεις.", "Fatto! Puoi ancora cambiare."],
-            pick: ["Πρόσεχε: δεν αλλάζει!", "Attenzione: non si cambia!"],
-            sent: ["Κλείδωσε! Περιμένουμε τους άλλους.", "Risposta bloccata! Aspettiamo gli altri."],
+            pick: ["Μπορείς να αλλάξεις μέχρι να βγουν τα αποτελέσματα.", "Puoi cambiare finché non escono i risultati."],
+            sent: ["Στάλθηκε! Μπορείς ακόμα να αλλάξεις.", "Inviata! Puoi ancora cambiare."],
             failed: ["Δεν στάλθηκε. Πάτησε ξανά.", "Non inviato. Tocca di nuovo."],
             right: ["Σωστά!", "Giusto!"],
             first: ["Σωστά, και πιο γρήγορα απ’ όλους!", "Giusto, e prima di tutti!"],
@@ -6693,16 +6697,17 @@
         }
         // One category per question. Every category somebody picked comes up at least once;
         // the rest are shared among the picked ones, never asking for more than a category has.
-        function quizPlan(t, e) {
+        function quizPlan(t, e, d) {
           let n = Object.values(t),
             i = [...new Set(n)],
             a = [...i],
             r = Math.max(e, i.length),
             l = (c) => c[Math.floor(Math.random() * c.length)],
-            s = (c) => a.filter((p) => p === c).length < QC[c].q.length;
+            s = (c) => a.filter((p) => p === c).length < fresh(c, d).length;
           for (; a.length < r;) {
             let c = n.filter(s);
-            a.push(l(c.length ? c : Object.keys(QC).filter(s)));
+            c.length || (c = Object.keys(QC).filter(s));
+            a.push(l(c.length ? c : Object.keys(QC)));
           }
           return a.map((c) => [Math.random(), c]).sort((c, p) => c[0] - p[0]).map((c) => c[1]);
         }
@@ -6713,6 +6718,7 @@
           return o("section", {
             class: "quiz",
             children: [
+              o("p", { class: "catline", children: o("span", { children: LV[t.lv || 0][e] }) }),
               o("h1", { class: "ask", children: n("cats") }),
               o("p", { class: "hint one" + (a ? " bad" : ""), role: "status", children: n(a ? "failed" : i ? "catsSent" : "catsHow") }),
               o("div", {
@@ -6729,7 +6735,7 @@
             n = dt(t.picks).filter(([i, a]) => a === e && S(i)).map(([i]) => S(i));
           return o("p", {
             class: "catline",
-            children: [o("span", { children: [QC[e].icon, " ", QC[e].name[W()]] }), n.map((i) => o(j, { id: i.avatar }, i.id))],
+            children: [o("span", { children: [QC[e].icon, " ", QC[e].name[W()], " · ", LV1[levelOf(t.item)][W()]] }), n.map((i) => o(j, { id: i.avatar }, i.id))],
           });
         }
         var QuizPhone = (t) => (t.game.item === "cats" ? o(CatPick, t, "cats") : o(QuizAsk, t, "ask"));
@@ -6754,7 +6760,7 @@
                 class: "options",
                 children: t.ord.map((d, u) =>
                   p
-                    ? o("button", { class: l === u ? "on" : "", "aria-pressed": l === u, disabled: !t.open || l != null, onClick: () => c(u), children: [r[d][n], l === u && o(me, {})] }, u)
+                    ? o("button", { class: l === u ? "on" : "", "aria-pressed": l === u, disabled: !t.open, onClick: () => l !== u && c(u), children: [r[d][n], l === u && o(me, {})] }, u)
                     : o(
                         "div",
                         {
@@ -6787,9 +6793,15 @@
           },
           minPlayers: 2,
           rounds: [5, 10, 15],
-          pool: (t, e) => (t?.plan ? QC[t.plan[e - 1]].q : Object.keys(QZ)),
+          // New questions of the chosen difficulty; when a category runs out, the nearest difficulty, and only then old ones.
+          pool: (t, e) => {
+            if (!t?.plan) return Object.keys(QZ);
+            let n = t.plan[e - 1], i = t.lv || 0;
+            for (let a of [0, 1, -1, 2, -2, 3, -3]) if (fresh(n, i + a).length) return fresh(n, i + a);
+            return QC[n].q;
+          },
           begin: (t) => ({ ...t, n: 0, rk: Pt(), phase: "play", open: !0, item: "cats" }),
-          setup: ({ game: t }) => ({ ...(t.plan && { plan: t.plan, picks: t.picks }), ord: [0, 1, 2, 3].map((t) => [Math.random(), t]).sort((t, e) => t[0] - e[0]).map((t) => t[1]) }),
+          setup: ({ game: t }) => ({ lv: t.lv || 0, ...(t.plan && { plan: t.plan, picks: t.picks }), ord: [0, 1, 2, 3].map((t) => [Math.random(), t]).sort((t, e) => t[0] - e[0]).map((t) => t[1]) }),
           score: quizScore,
           Phone: QuizPhone,
         };
@@ -6874,7 +6886,7 @@
             let e = ot[t.id].begin;
             return e ? { "pub/game": e(t), secret: null, "pub/done": null, "pub/live": null, inputs: null } : We(t, 1);
           },
-          Ho = (t, e) => K({ ...open1({ id: t, total: e, sid: Pt() }), ...(C.pub.show?.v === 2 && dt(C.pub.awards).length ? {} : { "pub/show": film() }) }),
+          Ho = (t, e, n) => K({ ...open1({ id: t, total: e, sid: Pt(), ...(t === "quiz" && { lv: n }) }), ...(C.pub.show?.v === 2 && dt(C.pub.awards).length ? {} : { "pub/show": film() }) }),
           To = () => K(We(C.pub.game, C.pub.game.n, C.pub.game)),
           Go = () =>
             K({
@@ -6892,8 +6904,8 @@
                 n = ot[t.id];
               if (t.item === "cats") {
                 let u = Object.fromEntries(dt(e).filter(([h, b]) => S(h) && Object.hasOwn(QC, b))),
-                  h = quizPlan(u, t.total);
-                await K(We({ id: t.id, sid: t.sid, total: h.length, plan: h, picks: u }, 1));
+                  h = quizPlan(u, t.total, t.lv || 0);
+                await K(We({ id: t.id, sid: t.sid, total: h.length, lv: t.lv || 0, plan: h, picks: u }, 1));
                 return;
               }
               let { result: i, points: a } = n.score(e, t, n.steps ? (await ce("secret")) || {} : null);
@@ -7147,7 +7159,7 @@
             p = rt(st) === "it" ? 1 : 0,
             f = (b) => c?.labels?.[b]?.[p] || e(b),
             d = a?.phase === "play" && c?.steps && !a.open && a.step === c.steps[0],
-            u = a?.phase === "play" && l >= 2 && r === l && s;
+            u = a?.phase === "play" && l >= 2 && r === l && s && (a.id !== "quiz" || a.item === "cats"); // quiz answers stay open until the host asks for the results
           G(() => {
             if (!u) return;
             let b = setTimeout(() => Fe().catch(console.error), 2500);
@@ -7239,7 +7251,9 @@
             l = Co(a),
             [s, c] = D(null),
             p = l.includes(s) ? s : (l[1] ?? l[0]),
-            f = ut().length >= a.minPlayers;
+            f = ut().length >= a.minPlayers,
+            [g, m] = D(1),
+            q = i === "it" ? 1 : 0;
           return o(wt, {
             title: a.name[i],
             onClose: e,
@@ -7248,6 +7262,9 @@
                 class: "about",
                 children: [o(r, {}), o("p", { children: a.blurb[i] })],
               }),
+              t === "quiz" && o("h3", { children: ["Δυσκολία", "Difficoltà"][q] }),
+              t === "quiz" &&
+                o("div", { class: "switch levels", children: LV.map((d, u) => o("button", { "aria-pressed": g === u, onClick: () => m(u), children: d[q] }, u)) }),
               l.length > 1 && o("h3", { children: n("rounds") }),
               l.length > 1 &&
                 o("div", {
@@ -7271,7 +7288,7 @@
                 }),
               o(U, {
                 disabled: !f,
-                onClick: () => Ho(t, p).then(e),
+                onClick: () => Ho(t, p, g).then(e),
                 children: n("start"),
               }),
             ],
