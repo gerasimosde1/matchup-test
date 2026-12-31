@@ -9,3 +9,5 @@ Seven games: quiz, closest number (trivia), most likely to, hot seat, impostor, 
 - `film.mp4`, `film.mp3`: the full flight, ending with 2027 smashing 2026; plays on every phone together before the first game.
 - `sound.js`: sound effects.
 - `index.html`: the game itself, recovered from the built prototype.
+- `party.css`, `party.js`: the look (night sky, fireworks, posters, podium, reactions).
+- `font4.woff2`, `font5.woff2`: Dela Gothic One (SIL Open Font License), headings.

@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#b5122f" />
+    <meta name="theme-color" content="#0a1033" />
     <meta name="robots" content="noindex" />
     <title>Φλουρί 2027</title>
     <meta property="og:title" content="Φλουρί 2027" />
@@ -1729,12 +1729,14 @@
         }
       }
     </style>
+    <link rel="stylesheet" href="party.css?v=1" />
   </head>
   <body>
     <div id="app"></div>
     <script src="net.js?v=2"></script>
     <script src="quiz.js?v=2"></script>
     <script src="sound.js"></script>
+    <script src="party.js?v=1"></script>
     <script>
       
       (() => {
@@ -7790,6 +7792,45 @@
             })
           );
         }
+        // Emoji that fly up on every phone. Sent as part of the player's own record: [which, id].
+        var RX = ["❤️", "😂", "😱", "👏", "🔥"];
+        function Reacts({ me: t, show: e, over: n }) {
+          let [i, a] = D([]),
+            r = at(null),
+            l = at(0),
+            c = ut(),
+            s = c.map((p) => (p.rx ? p.id + p.rx[1] : "")).join();
+          G(() => {
+            let p = r.current;
+            r.current = Object.fromEntries(c.map((d) => [d.id, d.rx?.[1]]));
+            if (!p) return;
+            let f = c
+              .filter((d) => d.rx && RX[d.rx[0]] && d.id in p && p[d.id] !== d.rx[1])
+              .map((d) => ({ k: d.id + d.rx[1], e: RX[d.rx[0]], a: d.avatar, x: 8 + Math.random() * 74 }));
+            f.length && (a((d) => [...d, ...f].slice(-14)), setTimeout(() => a((d) => d.filter((u) => !f.includes(u))), 3e3));
+          }, [s]);
+          return o(R, {
+            children: [
+              i.map((p) => o("div", { class: "flying", "aria-hidden": "true", style: { left: p.x + "%" }, children: [p.e, o(j, { id: p.a })] }, p.k)),
+              e &&
+                o("div", {
+                  class: "reacts" + (n ? " over" : ""),
+                  children: RX.map((p, f) =>
+                    o("button", {
+                      "aria-label": p,
+                      onClick: () => {
+                        if (Date.now() - l.current < 350) return;
+                        l.current = Date.now();
+                        SND.play("tap");
+                        Ie({ rx: [f, Pt()] }).catch(() => {});
+                      },
+                      children: p,
+                    }, f),
+                  ),
+                }),
+            ],
+          });
+        }
         function xa({ s: t, id: e, me: n, lang: i, setLang: a, onReplay: r }) {
           let l = Z(),
             [s, c] = D(() => (t.isHost && !t.pub.game && ut().length < 2 ? "qr" : null)),
@@ -7803,7 +7844,14 @@
           return (
             G(() => {
               scrollTo(0, 0);
+              document.body.dataset.game = d?.id || "";
             }, [d?.rk, d?.phase]),
+            G(() => {
+              let b = document.querySelector(".dock");
+              if (!b) return;
+              let k = new ResizeObserver(() => document.body.style.setProperty("--dock", b.offsetHeight + "px"));
+              return (k.observe(b), () => k.disconnect());
+            }, [t.isHost, p]),
             G(() => {
               t.isHost && d?.phase === "play" && !["fast", "midnight"].includes(d.id) && SND.play("question");
             }, [d?.rk]),
@@ -7843,10 +7891,12 @@
                           class: "purse",
                           onClick: () => c("score"),
                           "aria-label": l("scoreboard"),
-                          children: [Xe()[e] || 0, o(lt, {})],
+                          children: [o("span", { children: Xe()[e] || 0 }, Xe()[e] || 0), o(lt, {})],
                         }),
                       ],
                     }),
+                    u && d.n > 0 && d.total > 1 && d.phase !== "final" && o("div", { class: "progress", "aria-hidden": "true", children: o("i", { style: { transform: `scaleX(${(d.n - (d.phase === "play" ? 0.5 : 0)) / d.total})` } }) }),
+                    o(Reacts, { me: e, over: t.isHost, show: !u || d.phase !== "play" }),
                     u && d.phase === "play" && d.id !== "midnight" && o(Strip, { me: e }),
                     o("main", {
                       class: "stage",
@@ -8028,7 +8078,14 @@
             children: [
               o(X, { go: t.sid }),
               o("h1", { children: n(a.length > 1 ? "winners" : "winner") }),
-              o("div", {
+              a.length === 1 && i.filter((r) => r.pts).length > 1
+                ? o("div", {
+                    class: "podium big",
+                    children: i.filter((r) => r.pts).slice(0, 3).map((r, l) =>
+                      o("figure", { class: "p" + (l + 1), children: [o(j, { id: r.avatar }), o("figcaption", { children: o(O, { p: r }) }), o("b", { children: [r.rank, o("small", { children: r.pts })] })] }, r.id),
+                    ),
+                  })
+                : o("div", {
                 class: "chosen-row",
                 children: a.map((r) =>
                   o(
