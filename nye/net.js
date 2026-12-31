@@ -29,7 +29,7 @@ window.FlouriNet = function () {
   if (!uid) store.set("uid", (uid = "u" + rand(12)));
   const inst = { id: rand(8), at: Date.now() };
 
-  const S = { ready: isHost, connected: false, uid, isHost, hostKnown: isHost, returning: isHost ? null : returning || null, pub: {}, error: null };
+  const S = { ready: isHost, connected: false, uid, isHost, hostKnown: isHost, hostAway: false, returning: isHost ? null : returning || null, pub: {}, error: null };
   if (returning) history.replaceState(null, "", "#" + invited);
   let V = { pub: {} };
   if (isHost) { try { V = JSON.parse(store.get("state." + room)) || V; } catch {} V.pub ||= {};
@@ -108,7 +108,7 @@ window.FlouriNet = function () {
   };
   function relay(url) {
     const r = { up: false, heard: 0 };
-    let ws, buf = new Uint8Array(0), tries = 0, again;
+    let ws, buf = new Uint8Array(0), tries = 0, again, slow;
     r.open = async () => {
       clearTimeout(again);
       const { topic } = await keys;
@@ -117,10 +117,12 @@ window.FlouriNet = function () {
       try { w = ws = new WebSocket(url, "mqtt"); } catch { return; }
       w.binaryType = "arraybuffer"; buf = new Uint8Array(0); r.heard = Date.now();
       w.onopen = () => w.send(packet(0x10, str("MQTT"), [4, 2, 0, 40], str("fl" + rand(16))));
+      clearTimeout(slow);
+      slow = setTimeout(() => { if (ws === w && !r.up) { ws = null; try { w.close(); } catch {} again = setTimeout(r.open, 500); } }, 9000); // never hang on a half-open connection
       w.onclose = () => {
         if (ws !== w) return;
         ws = null; r.up = false; check();
-        again = setTimeout(r.open, Math.min(15000, 800 * 2 ** tries++) + Math.random() * 500);
+        again = setTimeout(r.open, Math.min(5000, 500 * 2 ** tries++) + Math.random() * 700);
       };
       w.onmessage = (e) => {
         if (ws !== w) return;
@@ -150,7 +152,9 @@ window.FlouriNet = function () {
   let hostHeard = 0;
   function check() {
     const up = relays.some((r) => r.up);
-    status({ connected: up && (isHost || !S.hostKnown || Date.now() - hostHeard < 11000) });
+    // two different troubles: my own line is down, or the host's phone is asleep / on another page
+    const quiet = !isHost && S.hostKnown && Date.now() - hostHeard > 14000;
+    status({ connected: up && !quiet, hostAway: up && quiet });
   }
 
   // ---- host side
@@ -213,7 +217,7 @@ window.FlouriNet = function () {
   function presence() {
     const patch = {};
     for (const [id, p] of Object.entries(V.pub.players || {})) {
-      const on = !!p.uid && (p.uid === uid || Date.now() - (lastSeen[p.uid] || 0) < 13000);
+      const on = !!p.uid && (p.uid === uid || Date.now() - (lastSeen[p.uid] || 0) < 20000);
       if (on !== !!V.pub.online?.[id]) patch[`pub/online/${id}`] = on ? { x: true } : null;
     }
     if (Object.keys(patch).length) hostWrite(patch);
@@ -269,14 +273,15 @@ window.FlouriNet = function () {
   }
 
   // ---- upkeep
-  let lastPing = 0;
+  let lastPing = 0, turn = 0;
   setInterval(() => {
     const now = Date.now();
     if (isHost) { if (S.error) return; presence(); send("g", { t: "b", seq, i: inst, now }); }
     else if (!S.hostKnown) hello();
-    else send("h", { t: "on", u: uid });
-    if (now - lastPing > 15000) { lastPing = now; relays.forEach((r) => r.ping()); }
-    relays.forEach((r) => { if (r.up && now - r.heard > 40000) r.drop(); });
+    else if (now - hostHeard > 7000) hello();
+    else if (turn++ % 2) send("h", { t: "on", u: uid });
+    if (now - lastPing > 5500) { lastPing = now; relays.forEach((r) => r.ping()); }
+    relays.forEach((r) => { if (r.up && now - r.heard > 16000) r.drop(); });
     check();
   }, 3000);
   const wake = () => {

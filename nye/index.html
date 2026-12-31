@@ -1733,7 +1733,7 @@
   </head>
   <body>
     <div id="app"></div>
-    <script src="net.js?v=3"></script>
+    <script src="net.js?v=4"></script>
     <script src="quiz.js?v=2"></script>
     <script src="sound.js"></script>
     <script src="party.js?v=1"></script>
@@ -2852,6 +2852,7 @@
           changeAvatar: ["Αλλαγή χαρακτήρα", "Cambia personaggio"],
           notMe: ["Δεν είμαι εγώ, αλλαγή ονόματος", "Non sono io, cambia nome"],
           close: ["Κλείσιμο", "Chiudi"],
+          hostAway: ["Περιμένουμε να γυρίσει ο Γεράσιμος στο παιχνίδι…", "Aspettiamo che Gerasimos torni nel gioco…"],
           reconnecting: ["Χάθηκε η σύνδεση. Ξαναπροσπαθώ…", "Connessione persa. Riprovo…"],
           loading: ["Σύνδεση…", "Collegamento…"],
           round: ["Γύρος {a} από {b}", "Turno {a} di {b}"],
@@ -7371,7 +7372,7 @@
             o(st.Provider, {
               value: i || "el",
               children: [
-                t.ready && !t.connected && o(ga, {}),
+                t.ready && !t.connected && o(ga, { away: t.hostAway }),
                 l
                   ? o(va, { lang: i || ha(), onStart: c })
                   : !t.ready || !t.hostKnown || t.returning
@@ -7388,19 +7389,19 @@
             })
           );
         }
-        function ga() {
+        function ga({ away: a }) {
           let t = Z(),
             [e, n] = D(!1);
           return (
             G(() => {
-              let i = setTimeout(() => n(!0), 1500);
+              let i = setTimeout(() => n(!0), 4000);
               return () => clearTimeout(i);
             }, []),
             e &&
               o("div", {
                 class: "offline",
                 role: "status",
-                children: t("reconnecting"),
+                children: t(a ? "hostAway" : "reconnecting"),
               })
           );
         }
