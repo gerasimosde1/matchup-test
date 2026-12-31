@@ -118,11 +118,11 @@ window.FlouriNet = function () {
       w.binaryType = "arraybuffer"; buf = new Uint8Array(0); r.heard = Date.now();
       w.onopen = () => w.send(packet(0x10, str("MQTT"), [4, 2, 0, 40], str("fl" + rand(16))));
       clearTimeout(slow);
-      slow = setTimeout(() => { if (ws === w && !r.up) { ws = null; try { w.close(); } catch {} again = setTimeout(r.open, 500); } }, 9000); // never hang on a half-open connection
+      slow = setTimeout(() => { if (ws === w && !r.up) { ws = null; try { w.close(); } catch {} again = setTimeout(r.open, Math.min(r.ever ? 500 : 60000, 500 * 2 ** tries++)); } }, 9000); // never hang on a half-open connection
       w.onclose = () => {
         if (ws !== w) return;
         ws = null; r.up = false; check();
-        again = setTimeout(r.open, Math.min(5000, 500 * 2 ** tries++) + Math.random() * 700);
+        again = setTimeout(r.open, Math.min(r.ever ? 5000 : 60000, 500 * 2 ** tries++) + Math.random() * 700);
       };
       w.onmessage = (e) => {
         if (ws !== w) return;
@@ -138,7 +138,7 @@ window.FlouriNet = function () {
           if (type === 2) {
             if (body[1]) { w.close(); return; }
             w.send(packet(0x82, [0, 1], ...(isHost ? ["h", "g"] : ["g"]).flatMap((l) => [str(`${topic}/${l}`), [0]])));
-          } else if (type === 9) { r.up = true; tries = 0; check(); if (isHost) snapshotSoon(); else hello(); }
+          } else if (type === 9) { r.up = r.ever = true; tries = 0; check(); if (isHost) snapshotSoon(); else hello(); }
           else if (type === 3) received(body.slice(2 + (body[0] << 8) + body[1] + (qos ? 2 : 0)));
         }
       };
