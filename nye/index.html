@@ -1729,7 +1729,7 @@
         }
       }
     </style>
-    <link rel="stylesheet" href="party.css?v=2" />
+    <link rel="stylesheet" href="party.css?v=3" />
   </head>
   <body>
     <div id="app"></div>
@@ -3228,6 +3228,11 @@
                 (clearTimeout(s), (r = !0), n.current?.stop());
               };
             }, []),
+            G(() => {
+              if (i !== "flying") return;
+              let r = setTimeout(() => (e.current?.skip ? e.current.skip() : a("there")), 3e4); // a stalled flight ends by itself
+              return () => clearTimeout(r);
+            }, [i]),
             i === "plain"
               ? o("main", {
                   class: "welcome",
@@ -3255,7 +3260,6 @@
                         class: "credit",
                         children: "© OpenStreetMap, Overture Maps, ESA WorldCover / Copernicus, NASA",
                       }),
-                    i === "flying" && o("button", { class: "skip", onClick: () => (e.current?.skip ? e.current.skip() : a("there")), children: "Παράλειψη · Salta" }),
                   i === "there" && o("div", { class: "intro-ui", children: t }),
                   ],
                 })
@@ -7824,7 +7828,7 @@
           }, [s]);
           return o(R, {
             children: [
-              i.map((p) => o("div", { class: "flying", "aria-hidden": "true", style: { left: p.x + "%" }, children: [p.e, o(j, { id: p.a })] }, p.k)),
+              i.map((p) => o("div", { class: "emote", "aria-hidden": "true", style: { left: p.x + "%" }, children: [p.e, o(j, { id: p.a })] }, p.k)),
               e &&
                 o("div", {
                   class: "reacts" + (n ? " over" : ""),

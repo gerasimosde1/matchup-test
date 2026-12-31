@@ -137,12 +137,12 @@ h2 { font-size: 1.12rem; }
 .reacts:not(.over) { bottom: calc(10px + env(safe-area-inset-bottom)); }
 .reacts button { width: 50px; height: 48px; font-size: 1.5rem; line-height: 1; border-radius: 50%; transition: transform 0.12s; }
 .reacts button:active { transform: scale(1.45) translateY(-6px); }
-.flying { position: fixed; z-index: 6; bottom: calc(var(--dock, 0px) + 60px); pointer-events: none; display: grid; justify-items: center; font-size: 2.7rem; line-height: 1; animation: fly 3s ease-out forwards; }
-.flying .av { width: 30px; margin-top: -6px; box-shadow: 0 0 0 2px #fff; }
+.emote { position: fixed; z-index: 6; bottom: calc(var(--dock, 0px) + 60px); pointer-events: none; display: grid; justify-items: center; font-size: 2.7rem; line-height: 1; animation: fly 3s ease-out forwards; }
+.emote .av { width: 30px; margin-top: -6px; box-shadow: 0 0 0 2px #fff; }
 @keyframes fly { 0% { transform: scale(0.2); opacity: 0; } 12% { transform: translateY(-40px) scale(1.25); opacity: 1; } 45% { transform: translate(16px, -24vh) rotate(9deg); } 75% { opacity: 1; } 100% { transform: translate(-12px, -58vh) rotate(-9deg); opacity: 0; } }
 .stage { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 .hosting .stage, .hosting:has(.lobby) .stage, .hosting:has(.gone) .stage { padding-bottom: calc(var(--dock, 180px) + 84px); }
-@media (prefers-reduced-motion: reduce) { .flying { opacity: 0.95; } .btn.gold:after { display: none; } }
+@media (prefers-reduced-motion: reduce) { .emote { opacity: 0.95; } .btn.gold:after { display: none; } }
 
 /* who are you: tonight's faces */
 .form:has(.family) { padding-inline: 16px; gap: 14px; }
