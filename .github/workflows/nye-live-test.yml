@@ -10,5 +10,5 @@ jobs:
     timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
-      - run: cd .livetest && npm init -y >/dev/null && npm i playwright && npx playwright install --with-deps --only-shell chromium
-      - run: cd .livetest && node live.js
+      - run: cd livetest && npm init -y >/dev/null && npm i playwright && npx playwright install --with-deps --only-shell chromium
+      - run: cd livetest && node live.js
