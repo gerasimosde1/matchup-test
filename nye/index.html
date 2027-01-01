@@ -1729,7 +1729,7 @@
         }
       }
     </style>
-    <link rel="stylesheet" href="party.css?v=5" />
+    <link rel="stylesheet" href="party.css?v=6" />
   </head>
   <body>
     <div id="app"></div>
@@ -6688,7 +6688,7 @@
             cats: ["Διάλεξε κατηγορία", "Scegli una categoria"],
             catsHow: ["Θα μπει σίγουρα τουλάχιστον μία ερώτηση από αυτήν.", "Ci sarà di sicuro almeno una domanda di questa categoria."],
             catsSent: ["Εντάξει! Μπορείς ακόμα να αλλάξεις.", "Fatto! Puoi ancora cambiare."],
-            pick: ["Μπορείς να αλλάξεις μέχρι να βγουν τα αποτελέσματα.", "Puoi cambiare finché non escono i risultati."],
+            pick: ["Διάλεξε. Μπορείς και να αλλάξεις.", "Scegli. Puoi anche cambiare."],
             sent: ["Στάλθηκε! Μπορείς ακόμα να αλλάξεις.", "Inviata! Puoi ancora cambiare."],
             failed: ["Δεν στάλθηκε. Πάτησε ξανά.", "Non inviato. Tocca di nuovo."],
             right: ["Σωστά!", "Giusto!"],
@@ -7294,6 +7294,7 @@
             ready: !t || !ot[t.id]?.ready || ot[t.id].ready(t, e),
             done: n.filter((a) => e[a.id]).length,
             of: n.length,
+            left: n.filter((a) => !e[a.id]),
             map: e,
           };
         }
@@ -8161,6 +8162,21 @@
           );
         }
         // Emoji that fly up on every phone. Sent as part of the player's own record: [which, id].
+        // Live: who has not answered yet. One line of fixed height, so that the answers below never move.
+        function Waiting({ me: t }) {
+          let e = W(),
+            { left: n } = Oo(),
+            i = [...n].sort((a, r) => (r.id === t) - (a.id === t));
+          return o("div", {
+            class: "waiting" + (n.length ? "" : " all") + (n.some((a) => a.id === t) ? " me" : ""),
+            children: n.length
+              ? [
+                  o("b", { children: [["Λείπουν", "Mancano"], ["Λείπει", "Manca"]][n.length === 1 ? 1 : 0][e] }),
+                  o("ul", { class: n.length > 3 ? "many" : "", children: i.map((a) => o("li", { class: a.id === t ? "me" : "", children: [o(j, { id: a.avatar }), n.length <= 3 && o("span", { children: a.id === t ? ["Εσύ", "Tu"][e] : o(O, { p: a }) })] }, a.id)) }),
+                ]
+              : o("b", { children: ["✓ Απάντησαν όλοι!", "✓ Hanno risposto tutti!"][e] }),
+          });
+        }
         var RX = ["❤️", "😂", "😱", "👏", "🔥"];
         function Reacts({ me: t, show: e, over: n }) {
           let [i, a] = D([]),
@@ -8270,6 +8286,7 @@
                     u && d.n > 0 && d.total > 1 && d.phase !== "final" && o("div", { class: "progress", "aria-hidden": "true", children: o("i", { style: { transform: `scaleX(${(d.n - (d.phase === "play" ? 0.5 : 0)) / d.total})` } }) }),
                     o(Reacts, { me: e, over: t.isHost, show: !u || d.phase !== "play" }),
                     u && d.phase === "play" && d.id !== "midnight" && o(Strip, { me: e }),
+                    u && d.phase === "play" && d.open && !["fast", "midnight"].includes(d.id) && o(Waiting, { me: e }),
                     o("main", {
                       class: "stage",
                       children: u
