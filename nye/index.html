@@ -7203,7 +7203,7 @@
             let n = e?.(t);
             return e ? { ...(n.qn && { [`pub/used/${t.id}/${n.qn}`]: !0 }), "pub/game": n, secret: null, "pub/done": null, "pub/live": null, inputs: null } : We(t, 1);
           },
-          Ho = (t, e, n) => K({ ...open1({ id: t, total: e, sid: Pt(), ...(t === "quiz" && { lv: n }) }), ...(C.pub.show?.v === 2 && dt(C.pub.awards).length ? {} : { "pub/show": film() }) }),
+          Ho = (t, e, n) => K({ ...open1({ id: t, total: e, sid: Pt(), ...(t === "quiz" && { lv: n }) }), "pub/awards": null, ...(C.pub.show?.v === 2 ? {} : { "pub/show": film() }) }), // every game starts from zero coins
           textsLeft = () => Object.keys(C.pub.game.box || {}).some((t) => !C.pub.used?.author?.[t]),
           To = () => {
             let t = C.pub.game;
@@ -8481,9 +8481,7 @@
                 ),
               }),
               o("h2", { children: n("thisGame") }),
-              o(Qt, { rows: i, me: e, limit: 5 }),
-              o("h2", { children: n("overall") }),
-              o(Qt, { rows: Kt(), me: e }),
+              o(Qt, { rows: i, me: e }),
             ],
           });
         }
