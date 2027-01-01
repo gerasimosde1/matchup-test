@@ -1729,13 +1729,13 @@
         }
       }
     </style>
-    <link rel="stylesheet" href="party.css?v=6" />
+    <link rel="stylesheet" href="party.css?v=7" />
   </head>
   <body>
     <div id="app"></div>
     <script src="net.js?v=5"></script>
     <script src="quiz.js?v=3"></script>
-    <script src="more.js?v=1"></script>
+    <script src="more.js?v=2"></script>
     <script src="sound.js"></script>
     <script src="party.js?v=1"></script>
     <script>
@@ -7117,8 +7117,182 @@
           },
           Phone: (t) => o(Never, t, t.game.rk),
         };
+        // Pictionary. The drawing travels in small pieces under pub/live/<round>/<number>: { s: stroke, c: colour, w: width, p: [x, y, ...] }.
+        var DT = {
+            draws: ["Ζωγραφίζει", "Disegna"],
+            you: ["Ζωγράφισε:", "Disegna:"],
+            youHow: ["Χωρίς γράμματα και χωρίς να μιλάς!", "Niente lettere, e non parlare!"],
+            guess: ["Τι είναι; Διάλεξε!", "Che cos’è? Scegli!"],
+            was: ["Ήταν:", "Era:"],
+            first: ["Σωστά, και πιο γρήγορα απ’ όλους!", "Esatto, prima di tutti!"],
+            artist: ["Σε κατάλαβαν! Είσαι καλλιτέχνης.", "Ti hanno capito! Che talento."],
+            abstract: ["Κανείς δεν το κατάλαβε. Μοντέρνα τέχνη!", "Nessuno ha capito. Arte moderna!"],
+            undo: ["Πίσω", "Annulla"],
+            clear: ["Σβήσ’ τα όλα", "Cancella tutto"],
+            rubber: ["Γόμα", "Gomma"],
+            colour: ["Χρώμα", "Colore"],
+          },
+          INK = ["#1b1030", "#e0243f", "#f08a00", "#1f9d4d", "#1e63d6", "#8a4b20", "#ffffff"],
+          paint = (t, e) => {
+            let n = t?.getContext("2d");
+            if (!n) return;
+            ((n.fillStyle = "#fff"), n.fillRect(0, 0, 500, 500), (n.lineCap = n.lineJoin = "round"));
+            for (let i of Object.keys(e).sort()) {
+              let { c: a, w: r, p: l } = e[i] || {};
+              if (!Array.isArray(l) || l.length < 2) continue;
+              ((n.strokeStyle = INK[a] || INK[0]), (n.lineWidth = Math.min(60, +r || 7)), n.beginPath(), n.moveTo(l[0], l[1]), n.lineTo(l[0], l[1]));
+              for (let s = 2; s < l.length; s += 2) n.lineTo(l[s], l[s + 1]);
+              n.stroke();
+            }
+          };
+        function Picture({ rk: t }) {
+          let e = at();
+          G(() => paint(e.current, C.pub.live?.[t] || {}));
+          return o("canvas", { class: "paper", width: 500, height: 500, ref: e, role: "img", "aria-label": "✏️" });
+        }
+        function Easel({ rk: t }) {
+          let e = W(),
+            n = at(),
+            i = at(null),
+            [a, r] = D(0);
+          if (!i.current) {
+            let p = { ...C.pub.live?.[t] };
+            i.current = { all: p, n: 0, s: 0, cur: null, timer: null, out: new Set() };
+            for (let f in p) ((i.current.n = Math.max(i.current.n, +f.slice(1))), (i.current.s = Math.max(i.current.s, p[f].s)));
+          }
+          let l = i.current,
+            s = (p) => {
+              let f = K(p).catch(() => {
+                // not delivered: try again while it still belongs to the picture
+                let d = Object.fromEntries(Object.entries(p).filter(([u, h]) => h && l.all[u.split("/").pop()]));
+                C.pub.game?.rk === t && C.pub.game.open && Object.keys(d).length && s(d);
+              });
+              (l.out.add(f), f.finally(() => l.out.delete(f)));
+            },
+            c = () => {
+              clearTimeout(l.timer);
+              l.timer = null;
+              let p = l.cur;
+              if (!p || p.sent === p.p.length) return;
+              let f = "a" + String(++l.n).padStart(5, "0"),
+                d = { s: p.s, c: p.c, w: p.w, p: p.p.slice(Math.max(0, p.sent - 2)) };
+              p.sent = p.p.length;
+              l.all[f] = d;
+              s({ [`pub/live/${t}/${f}`]: d });
+            },
+            u = (p) => {
+              let f = n.current.getBoundingClientRect(),
+                d = (h) => Math.max(0, Math.min(500, Math.round(h)));
+              return [d(((p.clientX - f.left) / f.width) * 500), d(((p.clientY - f.top) / f.height) * 500)];
+            },
+            h = () => paint(n.current, l.cur ? { ...l.all, z: l.cur } : l.all),
+            b = async (p) => {
+              (c(), (l.cur = null));
+              let f = Object.keys(l.all).filter((d) => p || l.all[d].s === l.s);
+              if (!f.length) return;
+              for (let d of f) delete l.all[d];
+              (h(), (l.s = Math.max(0, ...Object.values(l.all).map((d) => d.s))));
+              await Promise.all(l.out); // the pieces first, then their removal
+              for (let d = 0; d < f.length; d += 40) s(Object.fromEntries(f.slice(d, d + 40).map((k) => [`pub/live/${t}/${k}`, null])));
+            },
+            k = () => {
+              (c(), (l.cur = null));
+            };
+          G(() => (h(), c), []);
+          return o(R, {
+            children: [
+              o("canvas", {
+                class: "paper mine",
+                width: 500,
+                height: 500,
+                ref: n,
+                onPointerDown: (p) => {
+                  if (l.cur || p.button > 0) return;
+                  p.preventDefault();
+                  try { p.target.setPointerCapture(p.pointerId); } catch {}
+                  ((l.cur = { id: p.pointerId, s: ++l.s, c: a, w: a === 6 ? 40 : 8, p: u(p), sent: 0 }), h(), (l.timer ||= setTimeout(c, 250)));
+                },
+                onPointerMove: (p) => {
+                  let f = l.cur;
+                  if (!f || f.id !== p.pointerId) return;
+                  let [d, v] = u(p),
+                    y = f.p;
+                  if (Math.hypot(d - y[y.length - 2], v - y[y.length - 1]) < 4) return;
+                  (y.push(d, v), h());
+                  y.length - f.sent >= 90 ? c() : (l.timer ||= setTimeout(c, 250));
+                },
+                onPointerUp: k,
+                onPointerCancel: k,
+                onLostPointerCapture: k,
+              }),
+              o("div", {
+                class: "inks",
+                children: INK.map((p, f) => o("button", { class: a === f ? "on" : "", style: { background: p }, "aria-pressed": a === f, "aria-label": f === 6 ? DT.rubber[e] : DT.colour[e] + " " + (f + 1), onClick: () => r(f), children: f === 6 ? "🧽" : "" }, f)),
+              }),
+              o("div", { class: "undo", children: [o("button", { onClick: () => b(!1), children: ["↩ ", DT.undo[e]] }), o("button", { onClick: () => b(!0), children: ["🗑 ", DT.clear[e]] })] }),
+            ],
+          });
+        }
+        function Draw({ game: t, me: e }) {
+          let n = W(),
+            i = (d) => DT[d][n],
+            { value: a, failed: r, send: l } = ct(t),
+            s = S(t.seat),
+            c = e === t.seat,
+            p = et(t, e),
+            f = t.phase === "play",
+            d = t.result?.picks || {};
+          if (!s) return o("section", { children: o("h1", { children: MT.gone[n] }) });
+          if (f && c)
+            return o("section", {
+              class: "draw",
+              children: [o("h1", { class: "ask", children: [i("you"), " ", o("em", { children: MORE.draw[t.item][n] })] }), o(MH, { children: i("youHow") }), o(Easel, { rk: t.rk })],
+            });
+          return o("section", {
+            class: "draw" + (f ? "" : " reveal"),
+            children: [
+              o(X, { go: p ? t.rk : null }),
+              o("p", { class: "artist", children: [o(j, { id: s.avatar }), i("draws"), " ", o("b", { children: o(O, { p: s }) })] }),
+              o(Picture, { rk: t.rk }),
+              f ? o(MH, { f: r, children: r ? MT.failed[n] : a ? MT.sent[n] : i("guess") }) : o("h1", { class: "ask", children: [i("was"), " ", o("em", { children: MORE.draw[t.item][n] })] }),
+              !f && o(ft, { n: p, children: c ? i(p ? "artist" : "abstract") : d[e] == null ? MT.out[n] : p === 150 ? i("first") : MT[p ? "found" : "missed"][n] }),
+              o("div", {
+                class: "words",
+                children: t.ord.map((u) =>
+                  f
+                    ? o("button", { class: a === u ? "on" : "", "aria-pressed": a === u, disabled: !t.open, onClick: () => a !== u && l(u), children: MORE.draw[u][n] }, u)
+                    : o("div", { class: u === t.item ? "on" : "lost", children: [MORE.draw[u][n], o("span", { children: Object.keys(d).filter((h) => d[h] === u).map(S).filter(Boolean).map(who) })] }, u),
+                ),
+              }),
+            ],
+          });
+        }
+        var drawing = {
+          id: "draw",
+          name: { el: "Pictionary", it: "Pictionary" },
+          blurb: {
+            el: "Ένα άτομο ζωγραφίζει στο κινητό του και οι άλλοι το βλέπουν ζωντανά. Διάλεξε τι είναι: 100 φλουριά, και 50 παραπάνω για τον πιο γρήγορο.",
+            it: "Una persona disegna sul telefono e gli altri vedono tutto dal vivo. Scegli che cos’è: 100 monete, e 50 in più a chi è più veloce.",
+          },
+          minPlayers: 3,
+          rounds: wo.rounds,
+          labels: { skip: ["Άλλη λέξη", "Altra parola"] },
+          pool: () => Object.keys(MORE.draw),
+          setup: (t) => {
+            let e = (n) => n.map((i) => [Math.random(), i]).sort((i, a) => i[0] - a[0]).map((i) => i[1]);
+            return { ...Yi(t), ord: e([t.item, ...e(Object.keys(MORE.draw).filter((n) => n[0] === t.item[0] && n !== t.item)).slice(0, 5)]) };
+          },
+          score: (t, e) => {
+            let n = dt(t).filter(([r]) => r !== e.seat && S(r)),
+              i = n.filter(([, r]) => r === e.item).map(([r]) => r),
+              a = Object.fromEntries(i.map((r, l) => [r, l ? 100 : 150]));
+            return (i.length && S(e.seat) && (a[e.seat] = i.length * 30), { result: { picks: Object.fromEntries(n) }, points: a });
+          },
+          Phone: (t) => o(Draw, t, t.game.rk),
+        };
         var ot = {
           quiz: quizGame,
+          draw: drawing,
           likely: go,
           closest: bo,
           hotseat: wo,
@@ -7288,7 +7462,7 @@
           let t = C.pub.game,
             e = C.pub.done?.[t?.rk] || {},
             n = ut()
-              .filter((a) => !t?.who || t.who[a.id])
+              .filter((a) => (!t?.who || t.who[a.id]) && !(t?.id === "draw" && a.id === t.seat))
               .filter((a) => Nt(a.id) || e[a.id]);
           return {
             ready: !t || !ot[t.id]?.ready || ot[t.id].ready(t, e),
@@ -7378,6 +7552,7 @@
                   }),
                 ],
               }),
+            draw: () => o(Ot, { children: [o("rect", { x: "6", y: "8", width: "70", height: "56", rx: "7", fill: "#fff", stroke: Tt, "stroke-width": "3" }), o("path", { d: "M16 52c6-26 14-30 18-16s8 12 12-2 10-14 18 2", fill: "none", stroke: "#e0243f", "stroke-width": "5", "stroke-linecap": "round" }), o("path", { d: "M52 66l4-14 26-26 10 10-26 26z", fill: Jt, stroke: Tt, "stroke-width": "3", "stroke-linejoin": "round" })] }),
             thermo: () => o(Ot, { children: [o("path", { d: "M40 12a8 8 0 0 1 16 0v34a15 15 0 1 1-16 0z", fill: "#fff", stroke: Tt, "stroke-width": "3" }), o("circle", { cx: "48", cy: "58", r: "9", fill: "#e8395c" }), o("path", { d: "M48 56V24", stroke: "#e8395c", "stroke-width": "7", "stroke-linecap": "round" }), o("path", { d: "M64 16h12M64 27h8M64 38h12", stroke: "#fff", "stroke-width": "4", "stroke-linecap": "round" })] }),
             author: () => o(Ot, { children: [o("path", { d: "M12 8h50l10 10v54H12z", fill: "#fff", stroke: Tt, "stroke-width": "3", "stroke-linejoin": "round" }), o("path", { d: "M22 26h34M22 38h28M22 50h16", stroke: "#b9a5d6", "stroke-width": "4", "stroke-linecap": "round" }), o("path", { d: "M46 62l4-14 30-30 10 10-30 30z", fill: Jt, stroke: Tt, "stroke-width": "3", "stroke-linejoin": "round" })] }),
             duel: () => o(Ot, { children: [o(en, { x: 20, y: 46, r: 17, c: "#7fd0c5" }), o(en, { x: 76, y: 46, r: 17, c: "#ff9b86" }), o("path", { d: "M52 6L36 42h11l-5 32 20-42H50z", fill: Jt, stroke: Tt, "stroke-width": "3", "stroke-linejoin": "round" })] }),
@@ -7493,7 +7668,7 @@
             p = rt(st) === "it" ? 1 : 0,
             f = (b) => c?.labels?.[b]?.[p] || e(b),
             d = a?.phase === "play" && c?.steps && !a.open && a.step === c.steps[0],
-            u = a?.phase === "play" && l >= 2 && r === l && s && (!["quiz", "author", "duel", "thermo", "never"].includes(a.id) || a.item === "cats"); // quiz answers stay open until the host asks for the results
+            u = a?.phase === "play" && l >= 2 && r === l && s && (!["quiz", "draw", "author", "duel", "thermo", "never"].includes(a.id) || a.item === "cats"); // quiz answers stay open until the host asks for the results
           G(() => {
             if (!u) return;
             let b = setTimeout(() => Fe().catch(console.error), 2500);

@@ -211,3 +211,27 @@ body[data-game="never"] { --s1: #04231f; --s2: #0a4f4a; --s3: #48a86a; }
 .waiting .many { gap: 0; }
 .waiting .many li { flex: 0 1 31px; min-width: 0; }
 .waiting .me .av { box-shadow: 0 0 0 2.5px #ffb81c; border-radius: 50%; }
+
+/* Pictionary */
+body[data-game="draw"] { --s1: #0a1740; --s2: #1a4b8f; --s3: #2bb3a8; }
+.menu .draw { --c: #7ee0f2; --d: #1f7fd6; --e: #0f4380; grid-column: 1 / -1; }
+.menu .draw b { font-size: 1.3rem; }
+.menu .draw svg { width: 110px; }
+.draw { display: grid; gap: 10px; justify-items: center; }
+.draw > * { margin: 0; }
+.draw .ask em { font-style: normal; color: #ffd75e; }
+.draw .artist { display: flex; align-items: center; gap: 8px; font-weight: 650; }
+.draw .artist .av { width: 34px; }
+.paper { display: block; width: min(100%, 43vh); aspect-ratio: 1; border-radius: 22px; background: #fff; box-shadow: 0 6px 0 #0000004d, 0 0 0 4px #ffffff38; }
+.paper.mine { width: min(100%, 52vh); touch-action: none; cursor: crosshair; box-shadow: 0 6px 0 #0000004d, 0 0 0 4px #ffb81c; -webkit-user-select: none; user-select: none; }
+.inks { display: flex; gap: 8px; justify-content: center; }
+.inks button { width: 42px; height: 42px; border-radius: 50%; box-shadow: 0 0 0 2.5px #ffffff8c; font-size: 1.2rem; line-height: 1; padding: 0; }
+.inks .on { box-shadow: 0 0 0 5px #ffb81c; transform: scale(1.1); }
+.undo { display: flex; gap: 10px; }
+.undo button { min-height: 46px; padding: 0 18px; border-radius: 14px; background: #0c0a2c99; color: #fff; font-weight: 750; box-shadow: inset 0 0 0 1.5px #ffffff59; }
+.words { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; width: 100%; }
+.words > * { min-height: 54px; padding: 6px 10px; border-radius: 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 5px; text-align: center; color: #fff; font-weight: 800; font-size: 1.02rem; line-height: 1.15; background: #1b3f8f; box-shadow: 0 4px 0 #0000004d, inset 0 0 0 2px #ffffff38; }
+.words .on { background: linear-gradient(#ffd75e, #ffb81c); color: var(--wine); }
+.words .lost { opacity: 0.65; }
+.words span { display: flex; flex-wrap: wrap; gap: 3px; justify-content: center; }
+.words .av { width: 26px; }
